@@ -648,7 +648,7 @@ install_java() {
 
     log "正在安装 Java JDK 21..."
     
-    JAVA_VERSION="21.0.5"
+    JAVA_VERSION="21.0.6"
     JAVA_BUILD="11"
     ARCH="x64"
     OS="linux"
@@ -729,7 +729,7 @@ install_go() {
         return
     fi
 
-    GO_VERSION="1.24.4"
+    GO_VERSION="1.25.5"
     ARCH="amd64"
     OS="linux"
     GO_TAR="go${GO_VERSION}.${OS}-${ARCH}.tar.gz"
@@ -788,9 +788,9 @@ install_python() {
     export PATH="$PYENV_ROOT/bin:$PATH"
     eval "$(pyenv init -)"
 
-    pyenv install 3.13.5
-    pyenv global 3.13.5
-    success "Python 3.13.5 安装完成"
+    pyenv install 3.14.3
+    pyenv global 3.14.3
+    success "Python 3.14.3 安装完成"
 }
 
 # 主菜单
