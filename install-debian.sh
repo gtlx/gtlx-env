@@ -606,8 +606,34 @@ install_rust_android_sdk_ndk() {
 }
 
 install_rust_android_sdk_ndk_java() {
-    install_rust_android_sdk_ndk
+    install_rust_android_sdk
     install_java
+    install_ndk_only
+}
+
+install_ndk_only() {
+    local ndk_version="25.2.9519653"
+    local ndk_path="$HOME/android-sdk/ndk/${ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    
+    if [[ -f "$ndk_path" ]]; then
+        success "Android NDK 已存在，跳过安装"
+    else
+        log "正在安装 Android NDK ${ndk_version}..."
+        export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
+        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        
+        if [[ -f "$ndk_path" ]]; then
+            success "Android NDK 安装成功"
+        else
+            error "Android NDK 安装失败"
+        fi
+    fi
+    
+    if ! rustup target list | grep -q "aarch64-linux-android"; then
+        log "添加 Android Rust 目标：aarch64-linux-android"
+        rustup target add aarch64-linux-android
+        success "Rust Android 目标已添加"
+    fi
 }
 
 # 安装 Java JDK
