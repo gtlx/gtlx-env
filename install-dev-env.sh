@@ -1,0 +1,644 @@
+#!/bin/bash
+
+# ===============================================
+#   一键开发环境管理器（终极版）
+#   支持：Rust（含Android NDK）、Go、Node.js、Python
+#   功能：安装、验证、修复、导出、清理、重装
+#   作者：AI助手
+#   用途：个人开发 / 团队部署 / CI/CD 初始化
+#   使用：bash install-dev-env.sh
+# ===============================================
+
+set -euo pipefail  # 严格模式
+
+# 颜色定义
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+PURPLE='\033[0;35m'
+NC='\033[0m' # No Color
+
+# 日志函数
+log() { echo -e "${BLUE}[*]${NC} $1"; }
+success() { echo -e "${GREEN}[✓]${NC} $1"; }
+warning() { echo -e "${YELLOW}[!]${NC} $1"; }
+error() { echo -e "${RED}[✗]${NC} $1"; exit 1; }
+
+# 检测系统
+detect_os() {
+    if [[ -f /etc/os-release ]]; then
+        . /etc/os-release
+        if [[ "$ID" != "debian" && "$ID" != "ubuntu" ]]; then
+            error "本脚本仅支持 Debian/Ubuntu 系统。当前系统：$ID"
+        fi
+        success "检测到系统：$NAME ($VERSION)"
+    else
+        error "无法识别系统版本。"
+    fi
+}
+
+# 检查并安装系统依赖
+check_system_deps() {
+    log "检查系统依赖：unzip, curl, wget, bash..."
+    DEPS=("unzip" "curl" "wget" "bash")
+    MISSING=()
+    for dep in "${DEPS[@]}"; do
+        if ! command -v "$dep" &> /dev/null; then
+            MISSING+=("$dep")
+        fi
+    done
+    if [[ ${#MISSING[@]} -gt 0 ]]; then
+        log "缺少依赖: ${MISSING[*]}"
+        sudo apt update && sudo apt install -y "${MISSING[@]}"
+        success "系统依赖安装完成"
+    else
+        success "所有系统依赖已安装"
+    fi
+}
+
+# 检查语言环境（返回 0=已安装，1=未安装）
+check_language() {
+    local lang=$1
+    local cmd=$2
+    local version_cmd=$3
+    if command -v "$cmd" &> /dev/null; then
+        local version=$($version_cmd 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ ${lang}${NC}: $version"
+        return 0
+    else
+        echo -e "${RED}  ✘ ${lang}${NC}: 未安装"
+        return 1
+    fi
+}
+
+# 验证所有安装（独立函数）
+verify_install() {
+    log "正在验证所有开发环境..."
+    echo
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${PURPLE}✅ 当前开发环境安装状态${NC}"
+    echo -e "${PURPLE}===================================${NC}"
+
+    local installed=0
+    local total=6
+
+    # 1. Rust
+    if command -v rustc &> /dev/null; then
+        local rust_version=$(rustc --version 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ Rust${NC}: $rust_version"
+        ((installed++))
+    else
+        echo -e "${RED}  ✘ Rust${NC}: 未安装"
+    fi
+
+    # 2. Go
+    if command -v go &> /dev/null; then
+        local go_version=$(go version 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ Go${NC}: $go_version"
+        ((installed++))
+    else
+        echo -e "${RED}  ✘ Go${NC}: 未安装"
+    fi
+
+    # 3. Node.js
+    if command -v node &> /dev/null; then
+        local node_version=$(node --version 2>&1)
+        echo -e "${GREEN}  ✔ Node.js${NC}: $node_version"
+        ((installed++))
+    else
+        echo -e "${RED}  ✘ Node.js${NC}: 未安装"
+    fi
+
+    # 4. Python
+    if command -v python3 &> /dev/null; then
+        local python_version=$(python3 --version 2>&1)
+        echo -e "${GREEN}  ✔ Python${NC}: $python_version"
+        ((installed++))
+    else
+        echo -e "${RED}  ✘ Python${NC}: 未安装"
+    fi
+
+    # 5. Android NDK
+    if command -v rustup &> /dev/null; then
+        local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+        if [[ -f "$ndk_path" ]]; then
+            echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
+            ((installed++))
+        else
+            echo -e "${RED}  ✘ Android NDK${NC}: 未安装（已安装 Rust，但 NDK 未配置）"
+        fi
+    else
+        echo -e "${YELLOW}  ⚠ Android NDK${NC}: 未检测到 Rust，无法验证"
+    fi
+
+    # 6. cargo-apk
+    if command -v cargo-apk &> /dev/null; then
+        echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
+        ((installed++))
+    else
+        echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
+    fi
+
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${BLUE}总计：${installed}/${total} 项已安装${NC}"
+    echo
+
+    if [[ $installed -eq $total ]]; then
+        echo -e "${GREEN}🎉 恭喜！你的开发环境已完美配置！${NC}"
+    elif [[ $installed -ge 4 ]]; then
+        echo -e "${YELLOW}✨ 你已安装了大部分工具，只需补全缺失项即可！${NC}"
+    fi
+}
+
+# 自动修复缺失项
+repair_missing() {
+    log "正在自动检测并修复缺失的开发组件..."
+
+    local repairs_made=0
+
+    # 1. 如果 Rust 已安装，但 NDK 缺失 → 安装 NDK
+    if command -v rustc &> /dev/null; then
+        local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+        if [[ ! -f "$ndk_path" ]]; then
+            log "检测到 Rust 已安装，但 Android NDK 缺失 → 正在安装..."
+            ANDROID_HOME="$HOME/android-sdk"
+            mkdir -p "$ANDROID_HOME"
+            cd "$ANDROID_HOME"
+
+            if [[ ! -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+                log "下载 Android Command Line Tools..."
+                curl -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+                unzip commandlinetools-linux-11076708_latest.zip
+                mv cmdline-tools latest
+                mkdir -p cmdline-tools
+                mv latest cmdline-tools/latest
+            fi
+
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            yes | sdkmanager --licenses > /dev/null
+            sdkmanager "ndk;25.2.9519653" > /dev/null
+
+            if [[ -f "$ndk_path" ]]; then
+                success "Android NDK 安装成功"
+                ((repairs_made++))
+            else
+                warning "Android NDK 安装失败，请手动检查"
+            fi
+        else
+            success "Android NDK 已存在"
+        fi
+    else
+        warning "Rust 未安装，跳过 NDK 安装"
+    fi
+
+    # 2. 安装 cargo-apk
+    if ! command -v cargo-apk &> /dev/null; then
+        log "cargo-apk 未安装，正在安装..."
+        cargo install cargo-apk
+        if command -v cargo-apk &> /dev/null; then
+            success "cargo-apk 安装成功"
+            ((repairs_made++))
+        else
+            warning "cargo-apk 安装失败"
+        fi
+    else
+        success "cargo-apk 已安装"
+    fi
+
+    # 3. 重新加载环境变量
+    if [[ -f "$HOME/.bashrc" ]]; then
+        log "正在重新加载 ~/.bashrc..."
+        source "$HOME/.bashrc" 2>/dev/null || warning "无法加载 ~/.bashrc，请手动运行 'source ~/.bashrc'"
+    fi
+
+    # 4. 验证结果
+    echo
+    success "修复完成！共修复 $repairs_made 项。正在重新验证..."
+    echo
+    verify_install
+
+    if [[ $repairs_made -eq 0 ]]; then
+        success "🎉 所有组件均已完整，无需修复！"
+    else
+        success "✅ 修复完成，你的环境现在更健康了！"
+    fi
+}
+
+# 导出环境清单（生成 env-report.txt）
+export_env_report() {
+    local report_file="$HOME/env-report.txt"
+    log "正在生成环境清单：$report_file"
+
+    {
+        echo "==================================="
+        echo "开发环境清单 - 生成时间: $(date '+%Y-%m-%d %H:%M:%S')"
+        echo "系统: $(cat /etc/os-release | grep PRETTY_NAME | cut -d= -f2 | tr -d \")"
+        echo "==================================="
+        echo
+        echo "✅ 已安装组件："
+        echo
+
+        # Rust
+        if command -v rustc &> /dev/null; then
+            echo "Rust: $(rustc --version 2>&1)"
+        else
+            echo "Rust: 未安装"
+        fi
+
+        # Go
+        if command -v go &> /dev/null; then
+            echo "Go: $(go version 2>&1)"
+        else
+            echo "Go: 未安装"
+        fi
+
+        # Node.js
+        if command -v node &> /dev/null; then
+            echo "Node.js: $(node --version 2>&1)"
+        else
+            echo "Node.js: 未安装"
+        fi
+
+        # Python
+        if command -v python3 &> /dev/null; then
+            echo "Python: $(python3 --version 2>&1)"
+        else
+            echo "Python: 未安装"
+        fi
+
+        # Android NDK
+        if command -v rustup &> /dev/null; then
+            local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+            if [[ -f "$ndk_path" ]]; then
+                echo "Android NDK: 已安装 (v25.2.9519653)"
+            else
+                echo "Android NDK: 未安装"
+            fi
+        else
+            echo "Android NDK: 未检测到 Rust"
+        fi
+
+        # cargo-apk
+        if command -v cargo-apk &> /dev/null; then
+            echo "cargo-apk: 已安装"
+        else
+            echo "cargo-apk: 未安装"
+        fi
+
+        echo
+        echo "📁 环境路径："
+        echo "ANDROID_HOME: $HOME/android-sdk"
+        echo "GOROOT: $(command -v go 2>/dev/null | sed 's|/bin/go||')"
+        echo "NVM_DIR: $HOME/.nvm"
+        echo "PYENV_ROOT: $HOME/.pyenv"
+        echo "CARGO_HOME: $HOME/.cargo"
+
+        echo
+        echo "⚠ 注意：此文件不包含敏感信息，可安全分享。"
+        echo "==================================="
+    } > "$report_file"
+
+    success "环境清单已导出至：$report_file"
+    echo
+    cat "$report_file" | head -n 15  # 显示前15行预览
+}
+
+# 清理缓存（删除临时文件、Cargo/Go 缓存）
+cleanup_cache() {
+    log "正在清理缓存文件..."
+
+    local freed=0
+
+    # 1. 删除 /tmp 下的安装包
+    if [[ -d /tmp ]]; then
+        local zip_files=$(find /tmp -name "*.zip" 2>/dev/null | wc -l)
+        if [[ $zip_files -gt 0 ]]; then
+            log "删除临时 ZIP 文件..."
+            find /tmp -name "*.zip" -delete
+            freed=$((freed + zip_files))
+        fi
+    fi
+
+    # 2. 清理 Cargo 缓存（保留 ~/.cargo/registry/index）
+    if [[ -d "$HOME/.cargo/registry" ]]; then
+        log "清理 Cargo 缓存（保留索引）..."
+        rm -rf "$HOME/.cargo/registry/src" 2>/dev/null || true
+        rm -rf "$HOME/.cargo/registry/cache" 2>/dev/null || true
+        freed=$((freed + 1))
+    fi
+
+    # 3. 清理 Go 缓存
+    if [[ -d "$HOME/.cache/go-build" ]]; then
+        log "清理 Go 构建缓存..."
+        rm -rf "$HOME/.cache/go-build" 2>/dev/null || true
+        freed=$((freed + 1))
+    fi
+
+    # 4. 清理 npm 缓存
+    if command -v npm &> /dev/null; then
+        log "清理 npm 缓存..."
+        npm cache clean --force > /dev/null 2>&1
+        freed=$((freed + 1))
+    fi
+
+    # 5. 清理 Python pip 缓存
+    if command -v pip3 &> /dev/null; then
+        log "清理 pip 缓存..."
+        pip3 cache purge > /dev/null 2>&1
+        freed=$((freed + 1))
+    fi
+
+    success "缓存清理完成！共释放 $freed 项缓存数据。"
+    echo
+
+    # 检查磁盘空间
+    df -h ~ | tail -n1 | awk '{print "🚀 磁盘使用：" $5 " 已用，" $4 " 可用"}'
+}
+
+# 完整重装（慎用）：清除所有并重装
+full_reinstall() {
+    echo
+    echo -e "${RED}⚠⚠⚠ 严重警告：此操作将删除所有开发环境并重装！⚠⚠⚠${NC}"
+    echo -e "${RED}此操作不可逆！包括：Rust、Go、Node.js、Python、NDK、cargo-apk、缓存和环境变量配置。${NC}"
+    echo
+    read -p "你确定要继续吗？输入 'YES' 确认，否则取消：" -r confirm
+    echo
+
+    if [[ "$confirm" != "YES" ]]; then
+        warning "已取消完整重装。"
+        return
+    fi
+
+    log "正在执行完整重装... 请勿中断。"
+
+    # 1. 删除所有安装目录
+    rm -rf "$HOME/.cargo"
+    rm -rf "$HOME/.nvm"
+    rm -rf "$HOME/.pyenv"
+    rm -rf "$HOME/android-sdk"
+    rm -rf "$HOME/.cache/go-build"
+    rm -rf "$HOME/go"
+    rm -rf "$HOME/.local/bin/go" 2>/dev/null || true
+
+    # 2. 清空 .bashrc 中的环境变量（仅删除本脚本添加的行）
+    sed -i '/# ========== 一键开发环境 ==========/,/# ========== 结束 ==========/d' ~/.bashrc
+    echo '# ========== 一键开发环境 ==========' >> ~/.bashrc
+    echo '# 由 install-dev-env.sh 自动生成' >> ~/.bashrc
+    echo '# ========== 结束 ==========' >> ~/.bashrc
+
+    # 3. 重新安装所有组件
+    log "正在重新安装全部组件..."
+    install_rust
+    install_go
+    install_nodejs
+    install_python
+
+    # 4. 重新写入环境变量（防止残留）
+    write_env_vars
+
+    # 5. 重新加载环境
+    source "$HOME/.bashrc"
+
+    success "✅ 完整重装完成！你的环境已全新初始化。"
+    echo
+    verify_install
+}
+
+# 写入环境变量到 ~/.bashrc（统一处理）
+write_env_vars() {
+    local android_home="$HOME/android-sdk"
+    local ndk_home="$android_home/ndk/25.2.9519653"
+
+    log "正在写入环境变量到 ~/.bashrc..."
+
+    # 标记区段，便于管理
+    sed -i '/# ========== 一键开发环境 ==========/,/# ========== 结束 ==========/d' ~/.bashrc
+
+    cat >> ~/.bashrc << 'EOF'
+
+# ========== 一键开发环境 ==========
+# 由 install-dev-env.sh 自动生成
+
+# Android SDK
+export ANDROID_HOME="$HOME/android-sdk"
+export ANDROID_NDK_HOME="$HOME/android-sdk/ndk/25.2.9519653"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+export PATH="$ANDROID_NDK_HOME:$PATH"
+
+# Rust
+source "$HOME/.cargo/env"
+
+# Go
+export GOROOT="/usr/local/go"
+export PATH="$GOROOT/bin:$PATH"
+
+# Node.js
+export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || printf %s "${XDG_CONFIG_HOME}/nvm")"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+# Python
+export PYENV_ROOT="$HOME/.pyenv"
+command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init -)"
+
+# ========== 结束 ==========
+EOF
+
+    success "环境变量已写入 ~/.bashrc"
+}
+
+# 安装 Rust（含 Android NDK）
+install_rust() {
+    log "正在检查 Rust / rustup..."
+
+    if command -v rustup &> /dev/null; then
+        local rustup_version=$(rustup --version | head -n1)
+        local toolchain=$(rustc --version 2>&1)
+        success "rustup 已安装：$rustup_version"
+        success "当前工具链：$toolchain"
+    else
+        log "rustup 未安装，正在安装..."
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        if [[ -f "$HOME/.cargo/env" ]]; then
+            source "$HOME/.cargo/env"
+        fi
+        success "rustup 安装完成"
+    fi
+
+    if ! command -v rustc &> /dev/null; then
+        error "Rust 安装失败：未找到 rustc 命令"
+    fi
+
+    ANDROID_HOME="$HOME/android-sdk"
+    if [[ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+        success "Android SDK 已存在，跳过安装"
+    else
+        log "正在安装 Android SDK + NDK (仅用于 Rust 编译)..."
+        mkdir -p "$ANDROID_HOME"
+        cd "$ANDROID_HOME"
+
+        curl -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+        unzip commandlinetools-linux-11076708_latest.zip
+        mv cmdline-tools latest
+        mkdir -p cmdline-tools
+        mv latest cmdline-tools/latest
+
+        export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+        yes | sdkmanager --licenses > /dev/null
+        sdkmanager "ndk;25.2.9519653" "platform-tools" "platforms;android-34" > /dev/null
+
+        if [[ -f "$ANDROID_HOME/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]]; then
+            success "Android NDK 安装成功"
+        else
+            error "Android NDK 安装失败：找不到 clang 编译器"
+        fi
+    fi
+
+    if ! rustup target list | grep -q "aarch64-linux-android"; then
+        log "添加 Android Rust 目标：aarch64-linux-android"
+        rustup target add aarch64-linux-android
+        success "Rust Android 目标已添加"
+    fi
+
+    if ! command -v cargo-apk &> /dev/null; then
+        log "正在安装 cargo-apk（用于打包 APK）..."
+        cargo install cargo-apk
+        success "cargo-apk 安装完成"
+    fi
+}
+
+# 安装 Go
+install_go() {
+    log "正在安装 Go..."
+    if command -v go &> /dev/null; then
+        success "Go 已存在，跳过安装"
+        return
+    fi
+
+    GO_VERSION="1.24.4"
+    ARCH="amd64"
+    OS="linux"
+    GO_TAR="go${GO_VERSION}.${OS}-${ARCH}.tar.gz"
+    GO_URL="https://dl.google.com/go/$GO_TAR"
+
+    cd /tmp
+    curl -O "$GO_URL"
+    sudo rm -rf /usr/local/go
+    sudo tar -C /usr/local -xzf "$GO_TAR"
+    rm "$GO_TAR"
+
+    success "Go 安装完成"
+}
+
+# 安装 Node.js (使用 nvm)
+install_nodejs() {
+    log "正在安装 Node.js (通过 nvm)..."
+    if command -v node &> /dev/null; then
+        success "Node.js 已存在，跳过安装"
+        return
+    fi
+
+    if ! command -v nvm &> /dev/null; then
+        curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
+    fi
+
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    nvm install --lts
+    nvm use --lts
+    success "Node.js (LTS) 安装完成"
+}
+
+# 安装 Python (使用 pyenv)
+install_python() {
+    log "正在安装 Python (通过 pyenv)..."
+    if command -v python3 &> /dev/null; then
+        local ver=$(python3 --version 2>&1)
+        success "Python 已存在：$ver"
+        return
+    fi
+
+    sudo apt install -y make build-essential libssl-dev zlib1g-dev \
+        libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev
+
+    if ! command -v pyenv &> /dev/null; then
+        curl https://pyenv.run | bash
+    fi
+
+    echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.bashrc
+    echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.bashrc
+    echo 'eval "$(pyenv init -)"' >> ~/.bashrc
+
+    export PYENV_ROOT="$HOME/.pyenv"
+    export PATH="$PYENV_ROOT/bin:$PATH"
+    eval "$(pyenv init -)"
+
+    pyenv install 3.13.5
+    pyenv global 3.13.5
+    success "Python 3.13.5 安装完成"
+}
+
+# 主菜单
+show_menu() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  一键开发环境管理器（终极版）${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) Rust (含 Android NDK)"
+    echo "  2) Go"
+    echo "  3) Node.js"
+    echo "  4) Python"
+    echo "  5) 全部安装"
+    echo "  6) 验证所有安装"
+    echo "  7) 自动修复缺失项"
+    echo "  8) 导出环境清单"
+    echo "  9) 清理缓存"
+    echo " 10) 完整重装（慎用）"
+    echo "  0) 退出"
+    echo
+    read -p "请选择要执行的操作（可多选，如：6 8 9）: " -r choices
+    echo
+    CHOICES=($choices)
+}
+
+# 主程序入口
+main() {
+    detect_os
+    check_system_deps
+
+    while true; do
+        show_menu
+        local has_action=false
+        for choice in "${CHOICES[@]}"; do
+            has_action=true
+            case $choice in
+                1) install_rust ;;
+                2) install_go ;;
+                3) install_nodejs ;;
+                4) install_python ;;
+                5) install_rust; install_go; install_nodejs; install_python ;;
+                6) verify_install ;;
+                7) repair_missing ;;
+                8) export_env_report ;;
+                9) cleanup_cache ;;
+                10) full_reinstall ;;
+                0) echo "再见！"; exit 0 ;;
+                *) warning "无效选择：$choice" ;;
+            esac
+        done
+
+        if [[ "$has_action" == false ]]; then
+            warning "未选择任何操作，重新显示菜单..."
+            sleep 1
+        else
+            echo -e "${YELLOW}按回车键继续...${NC}"
+            read -r
+        fi
+    done
+}
+
+# 启动主程序
+main
