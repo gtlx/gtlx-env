@@ -203,7 +203,7 @@ repair_missing() {
 
             if [[ -f "$ndk_path" ]]; then
                 success "Android NDK 安装成功"
-                ((repairs_made++))
+                ((repairs_made++)) || true
             else
                 warning "Android NDK 安装失败，请手动检查"
             fi
