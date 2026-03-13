@@ -6,7 +6,7 @@
 #   功能：安装、验证、修复、导出、清理、重装
 #   作者：AI助手
 #   用途：个人开发 / 团队部署 / CI/CD 初始化
-#   使用：bash install-dev-env.sh
+#   使用：bash install-debian.sh
 # ===============================================
 
 set -euo pipefail  # 严格模式
@@ -81,18 +81,34 @@ verify_install() {
     echo -e "${PURPLE}===================================${NC}"
 
     local installed=0
-    local total=6
+    local total=7  # Rust(rustup), Rust(rustc), Go, Node.js, Python, NDK, cargo-apk
 
-    # 1. Rust
-    if command -v rustc &> /dev/null; then
-        local rust_version=$(rustc --version 2>&1 | head -n1)
-        echo -e "${GREEN}  ✔ Rust${NC}: $rust_version"
+    # 1. Rust: rustup（核心管理工具）
+    if command -v rustup &> /dev/null; then
+        local rustup_version=$(rustup --version 2>/dev/null | tail -n1 | sed 's/^info: *//')
+
+	    echo -e "${GREEN}  ✔ Rust (rustup)${NC}: $rustup_version"
         ((installed++))
     else
-        echo -e "${RED}  ✘ Rust${NC}: 未安装"
+        if command -v rustc &> /dev/null; then
+            echo -e "${YELLOW}  ⚠ Rust (rustc only)${NC}: 已安装 rustc，但未安装 rustup（推荐安装 rustup）"
+        else
+            echo -e "${RED}  ✘ Rust (rustup)${NC}: 未安装"
+        fi
     fi
 
-    # 2. Go
+    # 2. Rust: rustc（编译器）
+    if command -v rustc &> /dev/null; then
+        local rustc_version=$(rustc --version 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ Rust (rustc)${NC}: $rustc_version"
+        ((installed++))
+    elif [[ ! -f "$HOME/.cargo/env" ]] && ! command -v rustup &> /dev/null; then
+        # 只有当两者都无时才标记为未安装
+        # 上面已处理，此处不重复标记
+        :
+    fi
+
+    # 3. Go
     if command -v go &> /dev/null; then
         local go_version=$(go version 2>&1 | head -n1)
         echo -e "${GREEN}  ✔ Go${NC}: $go_version"
@@ -101,7 +117,7 @@ verify_install() {
         echo -e "${RED}  ✘ Go${NC}: 未安装"
     fi
 
-    # 3. Node.js
+    # 4. Node.js
     if command -v node &> /dev/null; then
         local node_version=$(node --version 2>&1)
         echo -e "${GREEN}  ✔ Node.js${NC}: $node_version"
@@ -110,7 +126,7 @@ verify_install() {
         echo -e "${RED}  ✘ Node.js${NC}: 未安装"
     fi
 
-    # 4. Python
+    # 5. Python
     if command -v python3 &> /dev/null; then
         local python_version=$(python3 --version 2>&1)
         echo -e "${GREEN}  ✔ Python${NC}: $python_version"
@@ -119,7 +135,7 @@ verify_install() {
         echo -e "${RED}  ✘ Python${NC}: 未安装"
     fi
 
-    # 5. Android NDK
+    # 6. Android NDK（依赖 rustup）
     if command -v rustup &> /dev/null; then
         local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
         if [[ -f "$ndk_path" ]]; then
@@ -129,15 +145,19 @@ verify_install() {
             echo -e "${RED}  ✘ Android NDK${NC}: 未安装（已安装 Rust，但 NDK 未配置）"
         fi
     else
-        echo -e "${YELLOW}  ⚠ Android NDK${NC}: 未检测到 Rust，无法验证"
+        echo -e "${YELLOW}  ⚠ Android NDK${NC}: 未检测到 rustup，无法验证"
     fi
 
-    # 6. cargo-apk
-    if command -v cargo-apk &> /dev/null; then
-        echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
-        ((installed++))
+    # 7. cargo-apk（依赖 rustup）
+    if command -v rustup &> /dev/null; then
+        if command -v cargo-apk &> /dev/null; then
+            echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
+            ((installed++))
+        else
+            echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
+        fi
     else
-        echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
+        echo -e "${YELLOW}  ⚠ cargo-apk${NC}: 未检测到 rustup，无法验证"
     fi
 
     echo -e "${PURPLE}===================================${NC}"
@@ -146,8 +166,10 @@ verify_install() {
 
     if [[ $installed -eq $total ]]; then
         echo -e "${GREEN}🎉 恭喜！你的开发环境已完美配置！${NC}"
-    elif [[ $installed -ge 4 ]]; then
+    elif [[ $installed -ge 5 ]]; then
         echo -e "${YELLOW}✨ 你已安装了大部分工具，只需补全缺失项即可！${NC}"
+    elif [[ $installed -eq 2 ]] && [[ -f "$HOME/.cargo/env" ]]; then
+        echo -e "${YELLOW}💡 你可能只安装了 rustc，建议运行 'curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y' 安装 rustup 以获得完整功能。${NC}"
     fi
 }
 
@@ -384,7 +406,7 @@ full_reinstall() {
     # 2. 清空 .bashrc 中的环境变量（仅删除本脚本添加的行）
     sed -i '/# ========== 一键开发环境 ==========/,/# ========== 结束 ==========/d' ~/.bashrc
     echo '# ========== 一键开发环境 ==========' >> ~/.bashrc
-    echo '# 由 install-dev-env.sh 自动生成' >> ~/.bashrc
+    echo '# 由 install-debian.sh 自动生成' >> ~/.bashrc
     echo '# ========== 结束 ==========' >> ~/.bashrc
 
     # 3. 重新安装所有组件
@@ -418,7 +440,7 @@ write_env_vars() {
     cat >> ~/.bashrc << 'EOF'
 
 # ========== 一键开发环境 ==========
-# 由 install-dev-env.sh 自动生成
+# 由 install-debian.sh 自动生成
 
 # Android SDK
 export ANDROID_HOME="$HOME/android-sdk"
