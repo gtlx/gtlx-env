@@ -185,8 +185,10 @@ verify_install() {
 # 自动修复缺失项
 repair_missing() {
     log "正在自动检测并修复缺失的开发组件..."
+    echo
 
     local repairs_made=0
+    local has_error=false
 
     # 1. 如果 Rust 已安装，但 NDK 缺失 → 安装 NDK
     if command -v rustc &> /dev/null; then
@@ -198,26 +200,33 @@ repair_missing() {
             cd "$ANDROID_HOME"
 
             if [[ ! -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
-                log "下载 Android Command Line Tools..."
-                curl -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-                unzip commandlinetools-linux-11076708_latest.zip
-                mv cmdline-tools latest
+                log "  ↳ 下载 Android Command Line Tools..."
+                curl -# -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+                unzip -o commandlinetools-linux-11076708_latest.zip
+                rm -rf cmdline-tools
                 mkdir -p cmdline-tools
-                mv latest cmdline-tools/latest
+                mv cmdline-tools latest 2>/dev/null || true
+                mv latest cmdline-tools/ 2>/dev/null || true
+                rm -f commandlinetools-linux-11076708_latest.zip
             fi
 
             export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-            yes | sdkmanager --licenses > /dev/null
-            sdkmanager "ndk;25.2.9519653" > /dev/null
+            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+            
+            log "  ↳ 安装 Android NDK (约1GB，请耐心等待)..."
+            sdkmanager "ndk;25.2.9519653" 2>&1 | while IFS= read -r line; do
+                echo -e "\r  ↳ $line" >&2
+            done
 
             if [[ -f "$ndk_path" ]]; then
-                success "Android NDK 安装成功"
+                success "Android NDK 安装成功 ✓"
                 ((repairs_made++)) || true
             else
                 warning "Android NDK 安装失败，请手动检查"
+                has_error=true
             fi
         else
-            success "Android NDK 已存在"
+            success "Android NDK 已存在 ✓"
         fi
     else
         warning "Rust 未安装，跳过 NDK 安装"
@@ -225,35 +234,34 @@ repair_missing() {
 
     # 2. 安装 cargo-apk
     if ! command -v cargo-apk &> /dev/null; then
-        log "cargo-apk 未安装，正在安装..."
-        cargo install cargo-apk
-        if command -v cargo-apk &> /dev/null; then
-            success "cargo-apk 安装成功"
-            ((repairs_made++))
+        log "安装 cargo-apk (Rust APK 打包工具)..."
+        if cargo install cargo-apk 2>&1 | while IFS= read -r line; do
+            echo -e "\r  ↳ $line" >&2
+        done; then
+            success "cargo-apk 安装成功 ✓"
+            ((repairs_made++)) || true
         else
             warning "cargo-apk 安装失败"
+            has_error=true
         fi
     else
-        success "cargo-apk 已安装"
+        success "cargo-apk 已安装 ✓"
     fi
 
     # 3. 重新加载环境变量
     if [[ -f "$HOME/.bashrc" ]]; then
-        log "正在重新加载 ~/.bashrc..."
-        source "$HOME/.bashrc" 2>/dev/null || warning "无法加载 ~/.bashrc，请手动运行 'source ~/.bashrc'"
+        source "$HOME/.bashrc" 2>/dev/null || true
     fi
 
     # 4. 验证结果
     echo
-    success "修复完成！共修复 $repairs_made 项。正在重新验证..."
+    if [[ "$has_error" == "true" ]]; then
+        warning "部分组件安装遇到问题，请查看上方错误信息"
+    else
+        success "修复完成！共修复 $repairs_made 项"
+    fi
     echo
     verify_install
-
-    if [[ $repairs_made -eq 0 ]]; then
-        success "🎉 所有组件均已完整，无需修复！"
-    else
-        success "✅ 修复完成，你的环境现在更健康了！"
-    fi
 }
 
 # 导出环境清单（生成 env-report.txt）
@@ -804,4 +812,4 @@ main() {
 }
 
 # 启动主程序
-main
+main "$@"
