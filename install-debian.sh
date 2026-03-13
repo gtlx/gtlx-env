@@ -638,48 +638,77 @@ install_ndk_only() {
 
 # 安装 Java JDK
 install_java() {
-    log "正在检查 Java JDK..."
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Java JDK 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 安装 LTS 版 (Java 21)"
+    echo "  2) 安装 Java 17 (LTS)"
+    echo "  3) 安装指定版本"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r java_choice
+    echo
+
+    local JAVA_MAJOR=""
+    case $java_choice in
+        1) JAVA_MAJOR="21" ;;
+        2) JAVA_MAJOR="17" ;;
+        3)
+            read -p "请输入主版本号 (如 21, 17, 11): " -r JAVA_MAJOR
+            ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+
+    if [[ -z "$JAVA_MAJOR" ]]; then
+        error "版本号不能为空"
+    fi
 
     if command -v java &> /dev/null; then
         local java_version=$(java --version 2>&1 | head -n1)
-        success "Java JDK 已安装：$java_version"
-        return
+        if [[ "$java_version" == *"${JAVA_MAJOR}"* ]]; then
+            success "Java JDK ${JAVA_MAJOR} 已安装: $java_version"
+            return
+        fi
     fi
 
-    log "正在安装 Java JDK 21..."
+    log "正在安装 Java JDK ${JAVA_MAJOR}..."
+
+    local JAVA_BUILD="11"
+    local ARCH="x64"
+    local OS="linux"
     
-    JAVA_VERSION="21.0.6"
-    JAVA_BUILD="11"
-    ARCH="x64"
-    OS="linux"
-    JAVA_TAR="OpenJDK${JAVA_VERSION}-jdk-${OS}-${ARCH}_bin.tar.gz"
-    JAVA_URL="https://download.java.net/java/GA/jdk${JAVA_VERSION}/${JAVA_BUILD}/f414c9e60ee14495bc2f8a61a4eb3c87/35/GPL/${JAVA_TAR}"
-    
-    # 备选方案：使用 Eclipse Temurin
-    if [[ ! -f "$JAVA_TAR" ]]; then
-        JAVA_TAR="OpenJDK21U-jdk_${ARCH}_${OS}_hotspot_${JAVA_VERSION}.tar.gz"
-        JAVA_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSION}%2B${JAVA_BUILD}/${JAVA_TAR}"
+    if [[ "$JAVA_MAJOR" == "21" ]]; then
+        JAVA_BUILD="11"
+    elif [[ "$JAVA_MAJOR" == "17" ]]; then
+        JAVA_BUILD="9"
+    elif [[ "$JAVA_MAJOR" == "11" ]]; then
+        JAVA_BUILD="9"
     fi
+
+    local JAVA_TAR="OpenJDK${JAVA_MAJOR}U-jdk_${ARCH}_${OS}_hotspot_${JAVA_MAJOR}.0.${JAVA_BUILD}.tar.gz"
+    local JAVA_URL="https://github.com/adoptium/temurin${JAVA_MAJOR}-binaries/releases/download/jdk-${JAVA_MAJOR}.0.${JAVA_BUILD}%2B${JAVA_BUILD}/${JAVA_TAR}"
 
     cd /tmp
-    if [[ ! -f "$JAVA_TAR" ]]; then
-        curl -L -O "$JAVA_URL" || error "Java 下载失败"
-    fi
-    
+    curl -# -L -O "$JAVA_URL" || error "Java JDK ${JAVA_MAJOR} 下载失败"
+
     sudo mkdir -p /usr/local/java
     sudo tar -xzf "$JAVA_TAR" -C /usr/local/java
     local JAVA_DIR=$(ls -d /usr/local/java/jdk-* | head -1)
     sudo update-alternatives --install /usr/bin/java java "$JAVA_DIR/bin/java" 1
     sudo update-alternatives --install /usr/bin/javac javac "$JAVA_DIR/bin/javac" 1
-    
-    echo "export JAVA_HOME=$JAVA_DIR" >> ~/.bashrc
-    echo "export PATH=\$JAVA_HOME/bin:\$PATH" >> ~/.bashrc
-    
+
+    if ! grep -q "export JAVA_HOME" ~/.bashrc 2>/dev/null; then
+        echo "export JAVA_HOME=$JAVA_DIR" >> ~/.bashrc
+        echo 'export PATH=$JAVA_HOME/bin:$PATH' >> ~/.bashrc
+    fi
+
     export JAVA_HOME="$JAVA_DIR"
     export PATH="$JAVA_HOME/bin:$PATH"
-    
+
     rm -f "$JAVA_TAR"
-    success "Java JDK 安装完成：$(java --version 2>&1 | head -n1)"
+    success "Java JDK ${JAVA_MAJOR} 安装完成：$(java --version 2>&1 | head -n1)"
 }
 
 # 安装 Android NDK
@@ -721,27 +750,65 @@ install_ndk() {
     fi
 }
 
+get_latest_go_version() {
+    local latest
+    latest=$(curl -s --max-time 5 https://go.dev/VERSION?m=text 2>/dev/null) || true
+    echo "${latest:-go1.25.5}" | sed 's/go//' | awk '{print $1}'
+}
+
+get_latest_java_version() {
+    echo "21"
+}
+
 # 安装 Go
 install_go() {
-    log "正在安装 Go..."
-    if command -v go &> /dev/null; then
-        success "Go 已存在，跳过安装"
-        return
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Go 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    local latest_version=$(get_latest_go_version)
+    echo "  1) 安装最新稳定版 (${latest_version})"
+    echo "  2) 安装指定版本"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r go_choice
+    echo
+
+    local GO_VERSION=""
+    case $go_choice in
+        1) GO_VERSION="$latest_version" ;;
+        2)
+            read -p "请输入版本号 (如 1.24.4): " -r GO_VERSION
+            ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+
+    if [[ -z "$GO_VERSION" ]]; then
+        error "版本号不能为空"
     fi
 
-    GO_VERSION="1.25.5"
+    log "正在安装 Go ${GO_VERSION}..."
+    if command -v go &> /dev/null; then
+        local current_ver=$(go version 2>&1 | grep -o 'go[0-9.]*' | sed 's/go//')
+        if [[ "$current_ver" == "$GO_VERSION" ]]; then
+            success "Go ${GO_VERSION} 已安装"
+            return
+        fi
+    fi
+
     ARCH="amd64"
     OS="linux"
     GO_TAR="go${GO_VERSION}.${OS}-${ARCH}.tar.gz"
     GO_URL="https://dl.google.com/go/$GO_TAR"
 
     cd /tmp
-    curl -O "$GO_URL"
+    curl -# -O "$GO_URL" || error "Go ${GO_VERSION} 下载失败，请检查版本号"
     sudo rm -rf /usr/local/go
     sudo tar -C /usr/local -xzf "$GO_TAR"
-    rm "$GO_TAR"
+    rm -f "$GO_TAR"
 
-    success "Go 安装完成"
+    success "Go ${GO_VERSION} 安装完成"
 }
 
 # 安装 Node.js (使用 nvm)
@@ -766,12 +833,42 @@ install_nodejs() {
 
 # 安装 Python (使用 pyenv)
 install_python() {
-    log "正在安装 Python (通过 pyenv)..."
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Python 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 安装最新稳定版 (3.14.x)"
+    echo "  2) 安装 LTS 版 (3.13.x)"
+    echo "  3) 安装指定版本"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r py_choice
+    echo
+
+    local PYTHON_VERSION=""
+    case $py_choice in
+        1) PYTHON_VERSION="3.14.3" ;;
+        2) PYTHON_VERSION="3.13.5" ;;
+        3)
+            read -p "请输入版本号 (如 3.12.0): " -r PYTHON_VERSION
+            ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+
+    if [[ -z "$PYTHON_VERSION" ]]; then
+        error "版本号不能为空"
+    fi
+
     if command -v python3 &> /dev/null; then
         local ver=$(python3 --version 2>&1)
-        success "Python 已存在：$ver"
-        return
+        if [[ "$ver" == "Python $PYTHON_VERSION" ]]; then
+            success "Python $PYTHON_VERSION 已安装"
+            return
+        fi
     fi
+
+    log "正在安装 Python $PYTHON_VERSION (通过 pyenv)..."
 
     sudo apt install -y make build-essential libssl-dev zlib1g-dev \
         libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev
@@ -780,17 +877,20 @@ install_python() {
         curl https://pyenv.run | bash
     fi
 
-    echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.bashrc
-    echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.bashrc
-    echo 'eval "$(pyenv init -)"' >> ~/.bashrc
+    if ! grep -q 'export PYENV_ROOT' ~/.bashrc 2>/dev/null; then
+        echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.bashrc
+        echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.bashrc
+        echo 'eval "$(pyenv init -)"' >> ~/.bashrc
+    fi
 
     export PYENV_ROOT="$HOME/.pyenv"
     export PATH="$PYENV_ROOT/bin:$PATH"
-    eval "$(pyenv init -)"
+    eval "$(pyenv init -)" 2>/dev/null || true
 
-    pyenv install 3.14.3
-    pyenv global 3.14.3
-    success "Python 3.14.3 安装完成"
+    log "正在安装 Python $PYTHON_VERSION (可能需要几分钟)..."
+    pyenv install "$PYTHON_VERSION" || error "Python $PYTHON_VERSION 安装失败"
+    pyenv global "$PYTHON_VERSION"
+    success "Python $PYTHON_VERSION 安装完成"
 }
 
 # 主菜单
