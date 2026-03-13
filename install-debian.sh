@@ -2,7 +2,7 @@
 
 # ===============================================
 #   一键开发环境管理器（终极版）
-#   支持：Rust（含Android NDK）、Go、Node.js、Python
+#   支持：Rust、Go、Node.js、Python、Java JDK、Android NDK
 #   功能：安装、验证、修复、导出、清理、重装
 #   作者：AI助手
 #   用途：个人开发 / 团队部署 / CI/CD 初始化
@@ -81,7 +81,7 @@ verify_install() {
     echo -e "${PURPLE}===================================${NC}"
 
     local installed=0
-    local total=7  # Rust(rustup), Rust(rustc), Go, Node.js, Python, NDK, cargo-apk
+    local total=8  # Rust(rustup), Rust(rustc), Go, Node.js, Python, NDK, cargo-apk, Java JDK
 
     # 1. Rust: rustup（核心管理工具）
     if command -v rustup &> /dev/null; then
@@ -158,6 +158,15 @@ verify_install() {
         fi
     else
         echo -e "${YELLOW}  ⚠ cargo-apk${NC}: 未检测到 rustup，无法验证"
+    fi
+
+    # 8. Java JDK
+    if command -v java &> /dev/null; then
+        local java_version=$(java --version 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ Java JDK${NC}: $java_version"
+        ((installed++)) || true
+    else
+        echo -e "${RED}  ✘ Java JDK${NC}: 未安装"
     fi
 
     echo -e "${PURPLE}===================================${NC}"
@@ -531,6 +540,91 @@ install_rust() {
     fi
 }
 
+# 安装 Java JDK
+install_java() {
+    log "正在检查 Java JDK..."
+
+    if command -v java &> /dev/null; then
+        local java_version=$(java --version 2>&1 | head -n1)
+        success "Java JDK 已安装：$java_version"
+        return
+    fi
+
+    log "正在安装 Java JDK 21..."
+    
+    JAVA_VERSION="21.0.5"
+    JAVA_BUILD="11"
+    ARCH="x64"
+    OS="linux"
+    JAVA_TAR="OpenJDK${JAVA_VERSIONU}-jdk-${OS}-${ARCH}_bin.tar.gz"
+    JAVA_URL="https://download.java.net/java/GA/jdk${JAVA_VERSIONU}/${JAVA_BUILD}/f414c9e60ee14495bc2f8a61a4eb3c87/35/GPL/${JAVA_TAR}"
+    
+    # 备选方案：使用 Eclipse Temurin
+    if [[ ! -f "$JAVA_TAR" ]]; then
+        JAVA_TAR="OpenJDK21U-jdk_${ARCH}_${OS}_hotspot_${JAVA_VERSIONU}.tar.gz"
+        JAVA_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSIONU}%2B${JAVA_BUILD}/${JAVA_TAR}"
+    fi
+
+    cd /tmp
+    if [[ ! -f "$JAVA_TAR" ]]; then
+        curl -L -O "$JAVA_URL" || error "Java 下载失败"
+    fi
+    
+    sudo mkdir -p /usr/local/java
+    sudo tar -xzf "$JAVA_TAR" -C /usr/local/java
+    local JAVA_DIR=$(ls -d /usr/local/java/jdk-* | head -1)
+    sudo update-alternatives --install /usr/bin/java java "$JAVA_DIR/bin/java" 1
+    sudo update-alternatives --install /usr/bin/javac javac "$JAVA_DIR/bin/javac" 1
+    
+    echo "export JAVA_HOME=$JAVA_DIR" >> ~/.bashrc
+    echo "export PATH=\$JAVA_HOME/bin:\$PATH" >> ~/.bashrc
+    
+    export JAVA_HOME="$JAVA_DIR"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    
+    rm -f "$JAVA_TAR"
+    success "Java JDK 安装完成：$(java --version 2>&1 | head -n1)"
+}
+
+# 安装 Android NDK
+install_ndk() {
+    log "正在检查 Android NDK..."
+    
+    local ndk_version="25.2.9519653"
+    local ndk_path="$HOME/android-sdk/ndk/${ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    
+    if [[ -f "$ndk_path" ]]; then
+        success "Android NDK 已安装"
+        return
+    fi
+    
+    ANDROID_HOME="$HOME/android-sdk"
+    mkdir -p "$ANDROID_HOME"
+    cd "$ANDROID_HOME"
+    
+    if [[ ! -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+        log "下载 Android Command Line Tools..."
+        curl -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+        unzip -o commandlinetools-linux-11076708_latest.zip
+        rm -rf cmdline-tools
+        mkdir -p cmdline-tools
+        mv cmdline-tools latest 2>/dev/null || true
+        mv latest cmdline-tools/ 2>/dev/null || true
+    fi
+    
+    export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+    yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    
+    log "正在安装 Android NDK ${ndk_version}..."
+    sdkmanager "ndk;${ndk_version}" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || error "NDK 安装失败"
+    
+    if [[ -f "$ndk_path" ]]; then
+        success "Android NDK 安装成功"
+    else
+        error "Android NDK 安装失败"
+    fi
+}
+
 # 安装 Go
 install_go() {
     log "正在安装 Go..."
@@ -609,16 +703,18 @@ show_menu() {
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  一键开发环境管理器（终极版）${NC}"
     echo -e "${PURPLE}=============================${NC}"
-    echo "  1) Rust (含 Android NDK)"
+    echo "  1) Rust"
     echo "  2) Go"
     echo "  3) Node.js"
     echo "  4) Python"
-    echo "  5) 全部安装"
-    echo "  6) 验证所有安装"
-    echo "  7) 自动修复缺失项"
-    echo "  8) 导出环境清单"
-    echo "  9) 清理缓存"
-    echo " 10) 完整重装（慎用）"
+    echo "  5) Java JDK"
+    echo "  6) Android NDK"
+    echo "  7) 全部安装"
+    echo "  8) 验证所有安装"
+    echo "  9) 自动修复缺失项"
+    echo " 10) 导出环境清单"
+    echo " 11) 清理缓存"
+    echo " 12) 完整重装（慎用）"
     echo "  0) 退出"
     echo
     read -p "请选择要执行的操作（可多选，如：6 8 9）: " -r choices
@@ -641,12 +737,14 @@ main() {
                 2) install_go ;;
                 3) install_nodejs ;;
                 4) install_python ;;
-                5) install_rust; install_go; install_nodejs; install_python ;;
-                6) verify_install ;;
-                7) repair_missing ;;
-                8) export_env_report ;;
-                9) cleanup_cache ;;
-                10) full_reinstall ;;
+                5) install_java ;;
+                6) install_ndk ;;
+                7) install_rust; install_java; install_ndk; install_go; install_nodejs; install_python ;;
+                8) verify_install ;;
+                9) repair_missing ;;
+                10) export_env_report ;;
+                11) cleanup_cache ;;
+                12) full_reinstall ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac
