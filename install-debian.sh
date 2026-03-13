@@ -190,6 +190,21 @@ repair_missing() {
     local repairs_made=0
     local has_error=false
 
+    # 0. 先安装 Java JDK (NDK 需要)
+    if ! command -v java &> /dev/null; then
+        log "Java JDK 未安装，正在安装 (NDK 需要)..."
+        install_java
+        if command -v java &> /dev/null; then
+            success "Java JDK 安装成功 ✓"
+            ((repairs_made++)) || true
+        else
+            warning "Java JDK 安装失败"
+            has_error=true
+        fi
+    else
+        success "Java JDK 已安装 ✓"
+    fi
+
     # 1. 如果 Rust 已安装，但 NDK 缺失 → 安装 NDK
     if command -v rustc &> /dev/null; then
         local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
