@@ -652,13 +652,13 @@ install_java() {
     JAVA_BUILD="11"
     ARCH="x64"
     OS="linux"
-    JAVA_TAR="OpenJDK${JAVA_VERSIONU}-jdk-${OS}-${ARCH}_bin.tar.gz"
-    JAVA_URL="https://download.java.net/java/GA/jdk${JAVA_VERSIONU}/${JAVA_BUILD}/f414c9e60ee14495bc2f8a61a4eb3c87/35/GPL/${JAVA_TAR}"
+    JAVA_TAR="OpenJDK${JAVA_VERSION}-jdk-${OS}-${ARCH}_bin.tar.gz"
+    JAVA_URL="https://download.java.net/java/GA/jdk${JAVA_VERSION}/${JAVA_BUILD}/f414c9e60ee14495bc2f8a61a4eb3c87/35/GPL/${JAVA_TAR}"
     
     # 备选方案：使用 Eclipse Temurin
     if [[ ! -f "$JAVA_TAR" ]]; then
-        JAVA_TAR="OpenJDK21U-jdk_${ARCH}_${OS}_hotspot_${JAVA_VERSIONU}.tar.gz"
-        JAVA_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSIONU}%2B${JAVA_BUILD}/${JAVA_TAR}"
+        JAVA_TAR="OpenJDK21U-jdk_${ARCH}_${OS}_hotspot_${JAVA_VERSION}.tar.gz"
+        JAVA_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-${JAVA_VERSION}%2B${JAVA_BUILD}/${JAVA_TAR}"
     fi
 
     cd /tmp
