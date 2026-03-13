@@ -88,7 +88,7 @@ verify_install() {
         local rustup_version=$(rustup --version 2>/dev/null | tail -n1 | sed 's/^info: *//')
 
 	    echo -e "${GREEN}  ✔ Rust (rustup)${NC}: $rustup_version"
-        ((installed++))
+        ((installed++)) || true
     else
         if command -v rustc &> /dev/null; then
             echo -e "${YELLOW}  ⚠ Rust (rustc only)${NC}: 已安装 rustc，但未安装 rustup（推荐安装 rustup）"
@@ -101,7 +101,7 @@ verify_install() {
     if command -v rustc &> /dev/null; then
         local rustc_version=$(rustc --version 2>&1 | head -n1)
         echo -e "${GREEN}  ✔ Rust (rustc)${NC}: $rustc_version"
-        ((installed++))
+        ((installed++)) || true
     elif [[ ! -f "$HOME/.cargo/env" ]] && ! command -v rustup &> /dev/null; then
         # 只有当两者都无时才标记为未安装
         # 上面已处理，此处不重复标记
@@ -112,7 +112,7 @@ verify_install() {
     if command -v go &> /dev/null; then
         local go_version=$(go version 2>&1 | head -n1)
         echo -e "${GREEN}  ✔ Go${NC}: $go_version"
-        ((installed++))
+        ((installed++)) || true
     else
         echo -e "${RED}  ✘ Go${NC}: 未安装"
     fi
@@ -121,7 +121,7 @@ verify_install() {
     if command -v node &> /dev/null; then
         local node_version=$(node --version 2>&1)
         echo -e "${GREEN}  ✔ Node.js${NC}: $node_version"
-        ((installed++))
+        ((installed++)) || true
     else
         echo -e "${RED}  ✘ Node.js${NC}: 未安装"
     fi
@@ -130,7 +130,7 @@ verify_install() {
     if command -v python3 &> /dev/null; then
         local python_version=$(python3 --version 2>&1)
         echo -e "${GREEN}  ✔ Python${NC}: $python_version"
-        ((installed++))
+        ((installed++)) || true
     else
         echo -e "${RED}  ✘ Python${NC}: 未安装"
     fi
@@ -140,7 +140,7 @@ verify_install() {
         local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
         if [[ -f "$ndk_path" ]]; then
             echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
-            ((installed++))
+            ((installed++)) || true
         else
             echo -e "${RED}  ✘ Android NDK${NC}: 未安装（已安装 Rust，但 NDK 未配置）"
         fi
@@ -152,7 +152,7 @@ verify_install() {
     if command -v rustup &> /dev/null; then
         if command -v cargo-apk &> /dev/null; then
             echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
-            ((installed++))
+            ((installed++)) || true
         else
             echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
         fi
