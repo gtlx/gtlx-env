@@ -482,6 +482,30 @@ EOF
 
 # 安装 Rust（含 Android NDK）
 install_rust() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Rust 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 仅安装 Rust"
+    echo "  2) Rust + Android SDK"
+    echo "  3) Rust + Android SDK + NDK"
+    echo "  4) Rust + Android SDK + NDK + Java JDK"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r rust_choice
+    echo
+
+    case $rust_choice in
+        1) install_rust_only ;;
+        2) install_rust_android_sdk ;;
+        3) install_rust_android_sdk_ndk ;;
+        4) install_rust_android_sdk_ndk_java ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+install_rust_only() {
     log "正在检查 Rust / rustup..."
 
     if command -v rustup &> /dev/null; then
@@ -501,43 +525,66 @@ install_rust() {
     if ! command -v rustc &> /dev/null; then
         error "Rust 安装失败：未找到 rustc 命令"
     fi
+    
+    success "Rust 安装完成"
+}
 
+install_rust_android_sdk() {
+    install_rust_only
+    
     ANDROID_HOME="$HOME/android-sdk"
     if [[ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
         success "Android SDK 已存在，跳过安装"
     else
-        log "正在安装 Android SDK + NDK (仅用于 Rust 编译)..."
+        log "正在安装 Android SDK..."
         mkdir -p "$ANDROID_HOME"
         cd "$ANDROID_HOME"
 
         curl -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-        unzip commandlinetools-linux-11076708_latest.zip
-        mv cmdline-tools latest
+        unzip -o commandlinetools-linux-11076708_latest.zip
+        rm -rf cmdline-tools
         mkdir -p cmdline-tools
-        mv latest cmdline-tools/latest
+        mv cmdline-tools latest 2>/dev/null || true
+        mv latest cmdline-tools/ 2>/dev/null || true
 
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-        yes | sdkmanager --licenses > /dev/null
-        sdkmanager "ndk;25.2.9519653" "platform-tools" "platforms;android-34" > /dev/null
+        yes | sdkmanager --licenses > /dev/null 2>&1 || true
+        sdkmanager "platform-tools" "platforms;android-34" > /dev/null
+        
+        success "Android SDK 安装完成"
+    fi
+}
 
-        if [[ -f "$ANDROID_HOME/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" ]]; then
+install_rust_android_sdk_ndk() {
+    install_rust_android_sdk
+    
+    local ndk_version="25.2.9519653"
+    local ndk_path="$HOME/android-sdk/ndk/${ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    
+    if [[ -f "$ndk_path" ]]; then
+        success "Android NDK 已存在，跳过安装"
+    else
+        log "正在安装 Android NDK ${ndk_version}..."
+        export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
+        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        
+        if [[ -f "$ndk_path" ]]; then
             success "Android NDK 安装成功"
         else
-            error "Android NDK 安装失败：找不到 clang 编译器"
+            error "Android NDK 安装失败"
         fi
     fi
-
+    
     if ! rustup target list | grep -q "aarch64-linux-android"; then
         log "添加 Android Rust 目标：aarch64-linux-android"
         rustup target add aarch64-linux-android
         success "Rust Android 目标已添加"
     fi
+}
 
-    if ! command -v cargo-apk &> /dev/null; then
-        log "正在安装 cargo-apk（用于打包 APK）..."
-        cargo install cargo-apk
-        success "cargo-apk 安装完成"
-    fi
+install_rust_android_sdk_ndk_java() {
+    install_rust_android_sdk_ndk
+    install_java
 }
 
 # 安装 Java JDK
@@ -703,21 +750,19 @@ show_menu() {
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  一键开发环境管理器（终极版）${NC}"
     echo -e "${PURPLE}=============================${NC}"
-    echo "  1) Rust"
+    echo "  1) Rust (含 Android SDK/NDK/Java JDK)"
     echo "  2) Go"
     echo "  3) Node.js"
     echo "  4) Python"
-    echo "  5) Java JDK"
-    echo "  6) Android NDK"
-    echo "  7) 全部安装"
-    echo "  8) 验证所有安装"
-    echo "  9) 自动修复缺失项"
-    echo " 10) 导出环境清单"
-    echo " 11) 清理缓存"
-    echo " 12) 完整重装（慎用）"
+    echo "  5) 全部安装"
+    echo "  6) 验证所有安装"
+    echo "  7) 自动修复缺失项"
+    echo "  8) 导出环境清单"
+    echo "  9) 清理缓存"
+    echo " 10) 完整重装（慎用）"
     echo "  0) 退出"
     echo
-    read -p "请选择要执行的操作（可多选，如：6 8 9）: " -r choices
+    read -p "请选择要执行的操作（可多选，如：1 2 3）: " -r choices
     echo
     CHOICES=($choices)
 }
@@ -737,14 +782,12 @@ main() {
                 2) install_go ;;
                 3) install_nodejs ;;
                 4) install_python ;;
-                5) install_java ;;
-                6) install_ndk ;;
-                7) install_rust; install_java; install_ndk; install_go; install_nodejs; install_python ;;
-                8) verify_install ;;
-                9) repair_missing ;;
-                10) export_env_report ;;
-                11) cleanup_cache ;;
-                12) full_reinstall ;;
+                5) install_rust; install_go; install_nodejs; install_python ;;
+                6) verify_install ;;
+                7) repair_missing ;;
+                8) export_env_report ;;
+                9) cleanup_cache ;;
+                10) full_reinstall ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac
