@@ -642,9 +642,9 @@ install_java() {
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  Java JDK 安装选项${NC}"
     echo -e "${PURPLE}=============================${NC}"
-    echo "  1) 安装 LTS 版 (Java 21)"
-    echo "  2) 安装 Java 17 (LTS)"
-    echo "  3) 安装指定版本"
+    echo "  1) 安装 LTS 版 (Java 21) - apt"
+    echo "  2) 安装 Java 17 (LTS) - apt"
+    echo "  3) 从源码安装指定版本 (较慢)"
     echo "  0) 返回上级菜单"
     echo
     read -p "请选择: " -r java_choice
@@ -654,8 +654,8 @@ install_java() {
     case $java_choice in
         1) JAVA_MAJOR="21" ;;
         2) JAVA_MAJOR="17" ;;
-        3)
-            read -p "请输入主版本号 (如 21, 17, 11): " -r JAVA_MAJOR
+        3) 
+            read -p "请输入主版本号 (如 21, 17): " -r JAVA_MAJOR
             ;;
         0) return ;;
         *) error "无效选择" ;;
@@ -673,8 +673,26 @@ install_java() {
         fi
     fi
 
-    log "正在安装 Java JDK ${JAVA_MAJOR}..."
+    if [[ "$java_choice" == "1" || "$java_choice" == "2" ]]; then
+        log "正在通过 apt 安装 Java JDK ${JAVA_MAJOR}..."
+        sudo apt update
+        sudo apt install -y "openjdk-${JAVA_MAJOR}-jdk" || error "apt 安装失败"
+        
+        export JAVA_HOME="/usr/lib/jvm/java-${JAVA_MAJOR}-openjdk-amd64"
+        if ! grep -q "export JAVA_HOME" ~/.bashrc 2>/dev/null; then
+            echo "export JAVA_HOME=$JAVA_HOME" >> ~/.bashrc
+            echo 'export PATH=$JAVA_HOME/bin:$PATH' >> ~/.bashrc
+        fi
+        export PATH="$JAVA_HOME/bin:$PATH"
+        
+        success "Java JDK ${JAVA_MAJOR} 安装完成：$(java --version 2>&1 | head -n1)"
+    else
+        install_java_from_source "$JAVA_MAJOR"
+    fi
+}
 
+install_java_from_source() {
+    local JAVA_MAJOR="$1"
     local JAVA_BUILD="11"
     local ARCH="x64"
     local OS="linux"
@@ -683,15 +701,16 @@ install_java() {
         JAVA_BUILD="11"
     elif [[ "$JAVA_MAJOR" == "17" ]]; then
         JAVA_BUILD="9"
-    elif [[ "$JAVA_MAJOR" == "11" ]]; then
-        JAVA_BUILD="9"
     fi
+
+    log "正在安装 Java JDK ${JAVA_MAJOR} (从源码编译版)..."
 
     local JAVA_TAR="OpenJDK${JAVA_MAJOR}U-jdk_${ARCH}_${OS}_hotspot_${JAVA_MAJOR}.0.${JAVA_BUILD}.tar.gz"
     local JAVA_URL="https://github.com/adoptium/temurin${JAVA_MAJOR}-binaries/releases/download/jdk-${JAVA_MAJOR}.0.${JAVA_BUILD}%2B${JAVA_BUILD}/${JAVA_TAR}"
 
     cd /tmp
-    curl -# -L -O "$JAVA_URL" || error "Java JDK ${JAVA_MAJOR} 下载失败"
+    log "下载 ${JAVA_TAR} (可能需要几分钟)..."
+    curl -# -L -O "$JAVA_URL" || error "Java JDK ${JAVA_MAJOR} 下载失败，请检查网络或版本号"
 
     sudo mkdir -p /usr/local/java
     sudo tar -xzf "$JAVA_TAR" -C /usr/local/java
