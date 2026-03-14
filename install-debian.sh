@@ -218,10 +218,9 @@ repair_missing() {
                 log "  ↳ 下载 Android Command Line Tools..."
                 curl -# -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
                 unzip -o commandlinetools-linux-11076708_latest.zip
-                rm -rf cmdline-tools
-                mkdir -p cmdline-tools
-                mv cmdline-tools latest 2>/dev/null || true
-                mv latest cmdline-tools/ 2>/dev/null || true
+                rm -rf cmdline-tools/latest
+                mkdir -p cmdline-tools/latest
+                mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/source.properties cmdline-tools/NOTICE.txt cmdline-tools/latest/ 2>/dev/null || true
                 rm -f commandlinetools-linux-11076708_latest.zip
             fi
 
