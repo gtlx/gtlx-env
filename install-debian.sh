@@ -135,17 +135,13 @@ verify_install() {
         echo -e "${RED}  ✘ Python${NC}: 未安装"
     fi
 
-    # 6. Android NDK（依赖 rustup）
-    if command -v rustup &> /dev/null; then
-        local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-        if [[ -f "$ndk_path" ]]; then
-            echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
-            ((installed++)) || true
-        else
-            echo -e "${RED}  ✘ Android NDK${NC}: 未安装（已安装 Rust，但 NDK 未配置）"
-        fi
+    # 6. Android NDK
+    local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    if [[ -f "$ndk_path" ]]; then
+        echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
+        ((installed++)) || true
     else
-        echo -e "${YELLOW}  ⚠ Android NDK${NC}: 未检测到 rustup，无法验证"
+        echo -e "${RED}  ✘ Android NDK${NC}: 未安装"
     fi
 
     # 7. cargo-apk（依赖 rustup）
