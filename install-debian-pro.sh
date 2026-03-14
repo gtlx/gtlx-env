@@ -86,7 +86,7 @@ check_network() {
         warning "网络环境受限（部分站点可访问）"
         return 1
     else
-        error "网络环境较差或无法访问外网"
+        warning "网络环境较差或无法访问外网"
         return 2
     fi
 }
@@ -1118,7 +1118,7 @@ main() {
                 8) export_env_report ;;
                 9) cleanup_cache ;;
                 10) full_reinstall ;;
-                11) check_network ;;
+                11) check_network || true ;;
                 12) change_sources ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
