@@ -57,6 +57,146 @@ check_system_deps() {
     fi
 }
 
+# 检测网络环境
+check_network() {
+    log "正在检测网络环境..."
+    
+    local test_urls=(
+        "https://www.google.com:443"
+        "https://github.com:443"
+        "https://dl.google.com:443"
+    )
+    
+    local accessible=0
+    local failed=0
+    
+    for url in "${test_urls[@]}"; do
+        if curl --silent --connect-timeout 5 --head "$url" > /dev/null 2>&1; then
+            ((accessible++)) || true
+        else
+            ((failed++)) || true
+        fi
+    done
+    
+    echo
+    if [[ $accessible -eq 3 ]]; then
+        success "网络环境正常（可访问国际网络）"
+        return 0
+    elif [[ $accessible -ge 1 ]]; then
+        warning "网络环境受限（部分站点可访问）"
+        return 1
+    else
+        error "网络环境较差或无法访问外网"
+        return 2
+    fi
+}
+
+# 一键换源
+change_sources() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  一键换源${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) APT 换源（阿里云）"
+    echo "  2) APT 换源（清华源）"
+    echo "  3) Go 换源（goproxy.cn）"
+    echo "  4) NPM 换源（淘宝）"
+    echo "  5) pip 换源（清华）"
+    echo "  6) Cargo 换源（USTC）"
+    echo "  7) 全部换源"
+    echo "  0) 返回"
+    echo
+    read -p "请选择: " -r source_choice
+    echo
+
+    case $source_choice in
+        1) change_apt_aliyun ;;
+        2) change_apt_tsinghua ;;
+        3) change_go_source ;;
+        4) change_npm_source ;;
+        5) change_pip_source ;;
+        6) change_cargo_source ;;
+        7) change_apt_aliyun && change_go_source && change_npm_source && change_pip_source && change_cargo_source ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+change_apt_aliyun() {
+    log "正在更换 APT 源为阿里云..."
+    sudo cp /etc/apt/sources.list /etc/apt/sources.list.bak
+    sudo tee /etc/apt/sources.list > /dev/null << 'EOF'
+deb https://mirrors.aliyun.com/debian/ bookworm main contrib non-free non-free-firmware
+deb-src https://mirrors.aliyun.com/debian/ bookworm main contrib non-free non-free-firmware
+deb https://mirrors.aliyun.com/debian-security/ bookworm-security main contrib non-free non-free-firmware
+deb-src https://mirrors.aliyun.com/debian-security/ bookworm-security main contrib non-free non-free-firmware
+deb https://mirrors.aliyun.com/debian/ bookworm-updates main contrib non-free non-free-firmware
+deb-src https://mirrors.aliyun.com/debian/ bookworm-updates main contrib non-free non-free-firmware
+deb https://mirrors.aliyun.com/debian/ bookworm-backports main contrib non-free non-free-firmware
+deb-src https://mirrors.aliyun.com/debian/ bookworm-backports main contrib non-free non-free-firmware
+EOF
+    sudo apt update -qq
+    success "APT 源已更换为阿里云"
+}
+
+change_apt_tsinghua() {
+    log "正在更换 APT 源为清华源..."
+    sudo cp /etc/apt/sources.list /etc/apt/sources.list.bak
+    sudo tee /etc/apt/sources.list > /dev/null << 'EOF'
+deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm main contrib non-free non-free-firmware
+deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm main contrib non-free non-free-firmware
+deb https://mirrors.tuna.tsinghua.edu.cn/debian-security/ bookworm-security main contrib non-free non-free-firmware
+deb-src https://mirrors.tuna.tsinghua.edu.cn/debian-security/ bookworm-security main contrib non-free non-free-firmware
+deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-updates main contrib non-free non-free-firmware
+deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-updates main contrib non-free non-free-firmware
+deb https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-backports main contrib non-free non-free-firmware
+deb-src https://mirrors.tuna.tsinghua.edu.cn/debian/ bookworm-backports main contrib non-free non-free-firmware
+EOF
+    sudo apt update -qq
+    success "APT 源已更换为清华源"
+}
+
+change_go_source() {
+    log "正在更换 Go 模块源..."
+    export GOPROXY="https://goproxy.cn,direct"
+    echo 'export GOPROXY="https://goproxy.cn,direct"' >> ~/.bashrc
+    success "Go 模块源已更换为 goproxy.cn"
+}
+
+change_npm_source() {
+    log "正在更换 NPM 源..."
+    if command -v npm &> /dev/null; then
+        npm config set registry https://registry.npmmirror.com
+        success "NPM 源已更换为淘宝镜像"
+    else
+        warning "NPM 未安装，跳过"
+    fi
+}
+
+change_pip_source() {
+    log "正在更换 pip 源..."
+    mkdir -p ~/.pip
+    cat > ~/.pip/pip.conf << 'EOF'
+[global]
+index-url = https://pypi.tuna.tsinghua.edu.cn/simple
+trusted-host = pypi.tuna.tsinghua.edu.cn
+EOF
+    success "pip 源已更换为清华镜像"
+}
+
+change_cargo_source() {
+    log "正在更换 Cargo 源..."
+    mkdir -p ~/.cargo
+    cat > ~/.cargo/config.toml << 'EOF'
+[source.crates-io]
+replace-with = "ustc"
+
+[source.ustc]
+registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"
+EOF
+    success "Cargo 源已更换为 USTC 镜像"
+}
+
 # 检查语言环境（返回 0=已安装，1=未安装）
 check_language() {
     local lang=$1
@@ -923,6 +1063,8 @@ show_menu() {
     echo "  8) 导出环境清单"
     echo "  9) 清理缓存"
     echo " 10) 完整重装（慎用）"
+    echo " 11) 检测网络环境"
+    echo " 12) 一键换源"
     echo "  0) 退出"
     echo
     read -p "请选择要执行的操作（可多选，如：1 2 3）: " -r choices
@@ -938,8 +1080,33 @@ main() {
     while true; do
         show_menu
         local has_action=false
+        local need_network_check=false
+        
         for choice in "${CHOICES[@]}"; do
             has_action=true
+            # 检查是否需要检测网络（安装类操作）
+            if [[ "$choice" =~ ^[1-5]$ ]]; then
+                need_network_check=true
+            fi
+        done
+        
+        # 如果需要安装，先检测网络
+        if [[ "$need_network_check" == true ]]; then
+            if ! check_network > /dev/null 2>&1; then
+                echo
+                warning "网络环境无法正常访问外网"
+                read -p "是否进行一键换源？(y/n): " -r confirm
+                if [[ "$confirm" =~ ^[Yy]$ ]]; then
+                    change_sources
+                    echo
+                    success "换源完成，请重新选择安装操作"
+                    read -p "按回车键继续..."
+                    continue
+                fi
+            fi
+        fi
+        
+        for choice in "${CHOICES[@]}"; do
             case $choice in
                 1) install_rust ;;
                 2) install_go ;;
@@ -951,6 +1118,8 @@ main() {
                 8) export_env_report ;;
                 9) cleanup_cache ;;
                 10) full_reinstall ;;
+                11) check_network ;;
+                12) change_sources ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac
