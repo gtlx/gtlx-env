@@ -226,10 +226,10 @@ repair_missing() {
             fi
 
             export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
             
             log "  ↳ 安装 Android NDK (约1GB，请耐心等待)..."
-            sdkmanager "ndk;25.2.9519653" 2>&1 | while IFS= read -r line; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;25.2.9519653" 2>&1 | while IFS= read -r line; do
                 echo -e "\r  ↳ $line" >&2
             done
 
