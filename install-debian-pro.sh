@@ -57,6 +57,20 @@ check_system_deps() {
     fi
 }
 
+# 进度动画
+show_spinner() {
+    local pid=$1
+    local delay=0.1
+    local spinstr='|/-\'
+    while kill -0 "$pid" 2>/dev/null; do
+        local temp=${spinstr#?}
+        printf "\r[%c] " "$spinstr"
+        local spinstr=$temp
+        sleep $delay
+    done
+    printf "\r[✓] "
+}
+
 # 检测网络环境
 check_network() {
     log "正在检测网络环境..."
@@ -71,9 +85,13 @@ check_network() {
     local failed=0
     
     for url in "${test_urls[@]}"; do
+        local domain=$(echo "$url" | sed 's|https://||' | cut -d: -f1)
+        printf "  检测 %s... " "$domain"
         if curl --silent --connect-timeout 5 --head "$url" > /dev/null 2>&1; then
+            echo -e "${GREEN}OK${NC}"
             ((accessible++)) || true
         else
+            echo -e "${RED}失败${NC}"
             ((failed++)) || true
         fi
     done
