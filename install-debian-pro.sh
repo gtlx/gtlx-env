@@ -246,6 +246,7 @@ verify_install() {
         local rustup_version=$(rustup --version 2>/dev/null | tail -n1 | sed 's/^info: *//')
 
 	    echo -e "${GREEN}  ✔ Rust (rustup)${NC}: $rustup_version"
+        echo -e "     安装目录: ${YELLOW}$HOME/.cargo${NC}"
         ((installed++)) || true
     else
         if command -v rustc &> /dev/null; then
@@ -270,6 +271,8 @@ verify_install() {
     if command -v go &> /dev/null; then
         local go_version=$(go version 2>&1 | head -n1)
         echo -e "${GREEN}  ✔ Go${NC}: $go_version"
+        local go_path=$(command -v go 2>/dev/null | sed 's|/bin/go||')
+        echo -e "     安装目录: ${YELLOW}${go_path:-/usr/local/go}${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Go${NC}: 未安装"
@@ -279,6 +282,7 @@ verify_install() {
     if command -v node &> /dev/null; then
         local node_version=$(node --version 2>&1)
         echo -e "${GREEN}  ✔ Node.js${NC}: $node_version"
+        echo -e "     安装目录: ${YELLOW}$HOME/.nvm/versions/node/$(node -v)${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Node.js${NC}: 未安装"
@@ -288,6 +292,7 @@ verify_install() {
     if command -v python3 &> /dev/null; then
         local python_version=$(python3 --version 2>&1)
         echo -e "${GREEN}  ✔ Python${NC}: $python_version"
+        echo -e "     安装目录: ${YELLOW}$HOME/.pyenv/versions/$(pyenv version-name 2>/dev/null)${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Python${NC}: 未安装"
@@ -297,6 +302,7 @@ verify_install() {
     local ndk_path="$HOME/android-sdk/ndk/25.2.9519653/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
     if [[ -f "$ndk_path" ]]; then
         echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
+        echo -e "     安装目录: ${YELLOW}$HOME/android-sdk/ndk/25.2.9519653${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Android NDK${NC}: 未安装"
@@ -306,6 +312,7 @@ verify_install() {
     if command -v rustup &> /dev/null; then
         if command -v cargo-apk &> /dev/null; then
             echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
+            echo -e "     安装目录: ${YELLOW}$HOME/.cargo/bin/cargo-apk${NC}"
             ((installed++)) || true
         else
             echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
@@ -318,9 +325,81 @@ verify_install() {
     if command -v java &> /dev/null; then
         local java_version=$(java --version 2>&1 | head -n1)
         echo -e "${GREEN}  ✔ Java JDK${NC}: $java_version"
+        local java_home=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
+        echo -e "     安装目录: ${YELLOW}${java_home:-未检测到}${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Java JDK${NC}: 未安装"
+    fi
+
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${BLUE}📁 本地安装目录汇总${NC}"
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "  Rust/Cargo:    ${YELLOW}$HOME/.cargo${NC}"
+    echo -e "  Go:            ${YELLOW}/usr/local/go${NC}"
+    echo -e "  Node.js (nvm): ${YELLOW}$HOME/.nvm${NC}"
+    echo -e "  Python (pyenv):${YELLOW}$HOME/.pyenv${NC}"
+    echo -e "  Android SDK:   ${YELLOW}$HOME/android-sdk${NC}"
+    echo -e "  Java JDK:      ${YELLOW}/usr/lib/jvm${NC}"
+    echo
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${BLUE}🔧 环境变量检查${NC}"
+    echo -e "${PURPLE}===================================${NC}"
+
+    local env_missing=""
+    if grep -q "ANDROID_HOME" ~/.bashrc 2>/dev/null; then
+        echo -e "  ANDROID_HOME:   ${GREEN}已配置${NC}"
+    else
+        echo -e "  ANDROID_HOME:   ${RED}未配置${NC}"
+        env_missing="ANDROID_HOME "
+    fi
+
+    if grep -q "ANDROID_NDK_HOME" ~/.bashrc 2>/dev/null; then
+        echo -e "  ANDROID_NDK_HOME: ${GREEN}已配置${NC}"
+    else
+        echo -e "  ANDROID_NDK_HOME: ${RED}未配置${NC}"
+        env_missing="${env_missing}ANDROID_NDK_HOME "
+    fi
+
+    if grep -q "GOROOT" ~/.bashrc 2>/dev/null; then
+        echo -e "  GOROOT:         ${GREEN}已配置${NC}"
+    else
+        echo -e "  GOROOT:         ${RED}未配置${NC}"
+        env_missing="${env_missing}GOROOT "
+    fi
+
+    if grep -q "NVM_DIR" ~/.bashrc 2>/dev/null; then
+        echo -e "  NVM_DIR:        ${GREEN}已配置${NC}"
+    else
+        echo -e "  NVM_DIR:        ${RED}未配置${NC}"
+        env_missing="${env_missing}NVM_DIR "
+    fi
+
+    if grep -q "PYENV_ROOT" ~/.bashrc 2>/dev/null; then
+        echo -e "  PYENV_ROOT:     ${GREEN}已配置${NC}"
+    else
+        echo -e "  PYENV_ROOT:     ${RED}未配置${NC}"
+        env_missing="${env_missing}PYENV_ROOT "
+    fi
+
+    if grep -q "JAVA_HOME" ~/.bashrc 2>/dev/null; then
+        echo -e "  JAVA_HOME:      ${GREEN}已配置${NC}"
+    else
+        echo -e "  JAVA_HOME:      ${RED}未配置${NC}"
+        env_missing="${env_missing}JAVA_HOME "
+    fi
+
+    if grep -q "\.cargo/env" ~/.bashrc 2>/dev/null; then
+        echo -e "  Cargo (source): ${GREEN}已配置${NC}"
+    else
+        echo -e "  Cargo (source): ${RED}未配置${NC}"
+        env_missing="${env_missing}Cargo "
+    fi
+
+    if [[ -n "$env_missing" ]]; then
+        echo
+        warning "缺少环境变量: $env_missing"
+        log "请运行选项7自动修复，或手动执行 write_env_vars 函数"
     fi
 
     echo -e "${PURPLE}===================================${NC}"
@@ -724,8 +803,8 @@ install_rust_android_sdk() {
         mv latest cmdline-tools/ 2>/dev/null || true
 
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-        yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        sdkmanager "platform-tools" "platforms;android-34" > /dev/null
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || true
         
         success "Android SDK 安装完成"
     fi
@@ -742,7 +821,7 @@ install_rust_android_sdk_ndk() {
     else
         log "正在安装 Android NDK ${ndk_version}..."
         export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
-        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
         
         if [[ -f "$ndk_path" ]]; then
             success "Android NDK 安装成功"
@@ -773,7 +852,7 @@ install_ndk_only() {
     else
         log "正在安装 Android NDK ${ndk_version}..."
         export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
-        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
         
         if [[ -f "$ndk_path" ]]; then
             success "Android NDK 安装成功"
@@ -910,10 +989,10 @@ install_ndk() {
     fi
     
     export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-    yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
     
     log "正在安装 Android NDK ${ndk_version}..."
-    sdkmanager "ndk;${ndk_version}" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || error "NDK 安装失败"
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || error "NDK 安装失败"
     
     if [[ -f "$ndk_path" ]]; then
         success "Android NDK 安装成功"
@@ -1071,7 +1150,7 @@ show_menu() {
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  一键开发环境管理器（终极版）${NC}"
     echo -e "${PURPLE}=============================${NC}"
-    echo "  1) Rust (含 Android SDK/NDK/Java JDK)"
+    echo "  1) Rust (仅 Rust，不含 Android)"
     echo "  2) Go"
     echo "  3) Node.js"
     echo "  4) Python"
@@ -1083,6 +1162,8 @@ show_menu() {
     echo " 10) 完整重装（慎用）"
     echo " 11) 检测网络环境"
     echo " 12) 一键换源"
+    echo " 13) Android SDK/NDK (独立安装)"
+    echo " 14) Java JDK"
     echo "  0) 退出"
     echo
     read -p "请选择要执行的操作（可多选，如：1 2 3）: " -r choices
@@ -1130,7 +1211,30 @@ main() {
                 2) install_go ;;
                 3) install_nodejs ;;
                 4) install_python ;;
-                5) install_rust; install_go; install_nodejs; install_python ;;
+                5) 
+                    install_rust_only
+                    GO_VERSION=$(get_latest_go_version)
+                    log "正在安装 Go ${GO_VERSION}..."
+                    if command -v go &> /dev/null; then
+                        success "Go 已存在，跳过安装"
+                    else
+                        ARCH="amd64" OS="linux" GO_TAR="go${GO_VERSION}.${OS}-${ARCH}.tar.gz"
+                        cd /tmp && curl -# -O "https://dl.google.com/go/$GO_TAR" || error "Go 下载失败"
+                        sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "$GO_TAR" && rm -f "$GO_TAR"
+                        success "Go ${GO_VERSION} 安装完成"
+                    fi
+                    install_nodejs
+                    PYTHON_VERSION="3.14.3"
+                    log "正在安装 Python $PYTHON_VERSION (通过 pyenv)..."
+                    sudo apt install -y make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev 2>/dev/null || true
+                    if ! command -v pyenv &> /dev/null; then
+                        curl https://pyenv.run | bash
+                    fi
+                    export PYENV_ROOT="$HOME/.pyenv" && export PATH="$PYENV_ROOT/bin:$PATH" && eval "$(pyenv init -)" 2>/dev/null || true
+                    pyenv install "$PYTHON_VERSION" 2>/dev/null || success "Python $PYTHON_VERSION 已存在"
+                    pyenv global "$PYTHON_VERSION" 2>/dev/null || true
+                    success "Python $PYTHON_VERSION 安装完成"
+                    ;;
                 6) verify_install ;;
                 7) repair_missing ;;
                 8) export_env_report ;;
@@ -1138,6 +1242,8 @@ main() {
                 10) full_reinstall ;;
                 11) check_network || true ;;
                 12) change_sources ;;
+                13) install_rust_android_sdk_ndk ;;
+                14) install_java ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac

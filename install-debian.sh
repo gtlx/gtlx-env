@@ -566,8 +566,8 @@ install_rust_android_sdk() {
         mv latest cmdline-tools/ 2>/dev/null || true
 
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-        yes | sdkmanager --licenses > /dev/null 2>&1 || true
-        sdkmanager "platform-tools" "platforms;android-34" > /dev/null
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || true
         
         success "Android SDK 安装完成"
     fi
@@ -584,7 +584,7 @@ install_rust_android_sdk_ndk() {
     else
         log "正在安装 Android NDK ${ndk_version}..."
         export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
-        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
         
         if [[ -f "$ndk_path" ]]; then
             success "Android NDK 安装成功"
@@ -615,7 +615,7 @@ install_ndk_only() {
     else
         log "正在安装 Android NDK ${ndk_version}..."
         export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
-        sdkmanager "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
+        "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" > /dev/null 2>&1 || error "NDK 安装失败"
         
         if [[ -f "$ndk_path" ]]; then
             success "Android NDK 安装成功"
@@ -752,10 +752,10 @@ install_ndk() {
     fi
     
     export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-    yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
     
     log "正在安装 Android NDK ${ndk_version}..."
-    sdkmanager "ndk;${ndk_version}" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || error "NDK 安装失败"
+    "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || error "NDK 安装失败"
     
     if [[ -f "$ndk_path" ]]; then
         success "Android NDK 安装成功"
