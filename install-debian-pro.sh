@@ -970,7 +970,7 @@ install_ndk() {
     local ndk_path="$HOME/android-sdk/ndk/${ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
     
     if [[ -f "$ndk_path" ]]; then
-        success "Android NDK 已安装"
+        success "Android NDK 已安装: $ndk_path"
         return
     fi
     
@@ -998,6 +998,86 @@ install_ndk() {
         success "Android NDK 安装成功"
     else
         error "Android NDK 安装失败"
+    fi
+}
+
+# 独立安装安卓依赖（Java + SDK + NDK，不安装Rust）
+install_android_deps_only() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  独立安装安卓依赖${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 仅 Java JDK"
+    echo "  2) Java JDK + Android SDK"
+    echo "  3) Java JDK + Android SDK + NDK (完整)"
+    echo "  0) 返回"
+    echo
+    read -p "请选择: " -r android_choice
+    echo
+
+    case $android_choice in
+        1) install_java ;;
+        2) install_java && install_android_sdk_only ;;
+        3) install_java && install_android_sdk_ndk_only ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+install_android_sdk_only() {
+    ANDROID_HOME="$HOME/android-sdk"
+    if [[ -f "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+        success "Android SDK 已存在，跳过安装"
+        echo "  安装目录: ${YELLOW}$ANDROID_HOME${NC}"
+    else
+        log "正在安装 Android SDK..."
+        mkdir -p "$ANDROID_HOME"
+        cd "$ANDROID_HOME"
+
+        log "  下载 Android Command Line Tools..."
+        curl -# -O https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+        unzip -o commandlinetools-linux-11076708_latest.zip
+        rm -rf cmdline-tools
+        mkdir -p cmdline-tools/latest
+        mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/source.properties cmdline-tools/NOTICE.txt cmdline-tools/latest/ 2>/dev/null || true
+        rm -f commandlinetools-linux-11076708_latest.zip
+
+        export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || true
+        
+        success "Android SDK 安装完成"
+        echo "  安装目录: ${YELLOW}$ANDROID_HOME${NC}"
+    fi
+}
+
+install_android_sdk_ndk_only() {
+    install_android_sdk_only
+    
+    local ndk_version="25.2.9519653"
+    local ndk_path="$HOME/android-sdk/ndk/${ndk_version}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    
+    if [[ -f "$ndk_path" ]]; then
+        success "Android NDK 已存在，跳过安装"
+        echo "  安装目录: ${YELLOW}$HOME/android-sdk/ndk/${ndk_version}${NC}"
+    else
+        log "正在安装 Android NDK ${ndk_version} (约1GB，请耐心等待)..."
+        export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
+        
+        local install_pid
+        "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${ndk_version}" 2>&1 | while IFS= read -r line; do
+            printf "\r  ↳ %s" "$line" >&2
+        done &
+        install_pid=$!
+        
+        wait $install_pid
+        
+        if [[ -f "$ndk_path" ]]; then
+            success "Android NDK 安装成功"
+            echo "  安装目录: ${YELLOW}$HOME/android-sdk/ndk/${ndk_version}${NC}"
+        else
+            error "Android NDK 安装失败"
+        fi
     fi
 }
 
@@ -1162,8 +1242,9 @@ show_menu() {
     echo " 10) 完整重装（慎用）"
     echo " 11) 检测网络环境"
     echo " 12) 一键换源"
-    echo " 13) Android SDK/NDK (独立安装)"
+    echo " 13) Android SDK/NDK (Rust集成)"
     echo " 14) Java JDK"
+    echo " 15) 安卓依赖 (独立安装:Java+SDK+NDK)"
     echo "  0) 退出"
     echo
     read -p "请选择要执行的操作（可多选，如：1 2 3）: " -r choices
@@ -1244,6 +1325,7 @@ main() {
                 12) change_sources ;;
                 13) install_rust_android_sdk_ndk ;;
                 14) install_java ;;
+                15) install_android_deps_only ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac
