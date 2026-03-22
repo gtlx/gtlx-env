@@ -12,7 +12,7 @@
 set -euo pipefail  # 严格模式
 
 # 常量定义
-NDK_VERSION="${NDK_VERSION}"
+NDK_VERSION="25.2.9519653"
 ANDROID_SDK_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
 
 # 颜色定义
