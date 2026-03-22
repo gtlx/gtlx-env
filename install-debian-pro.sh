@@ -11,6 +11,11 @@
 
 set -euo pipefail  # 严格模式
 
+# 加载已有环境变量
+if [[ -f "$HOME/.bashrc" ]]; then
+    source "$HOME/.bashrc" 2>/dev/null || true
+fi
+
 # 常量定义
 NDK_VERSION="25.2.9519653"
 ANDROID_SDK_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
@@ -343,72 +348,72 @@ verify_install() {
 
     local env_missing=""
     
-    if grep -q "ANDROID_HOME" ~/.bashrc 2>/dev/null; then
-        local current_val="${ANDROID_HOME:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  ANDROID_HOME:   ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export ANDROID_HOME=" ~/.bashrc 2>/dev/null; then
+        local cfg_val=$(grep "export ANDROID_HOME=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+        if [[ -n "${ANDROID_HOME:-}" ]]; then
+            echo -e "  ANDROID_HOME:   ${GREEN}已配置且生效${NC} (${YELLOW}${ANDROID_HOME}${NC})"
         else
-            echo -e "  ANDROID_HOME:   ${YELLOW}已配置(未生效)${NC}"
+            echo -e "  ANDROID_HOME:   ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  ANDROID_HOME:   ${RED}未配置${NC}"
         env_missing="ANDROID_HOME "
     fi
 
-    if grep -q "ANDROID_NDK_HOME" ~/.bashrc 2>/dev/null; then
-        local current_val="${ANDROID_NDK_HOME:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  ANDROID_NDK_HOME: ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export ANDROID_NDK_HOME=" ~/.bashrc 2>/dev/null; then
+        local cfg_val=$(grep "export ANDROID_NDK_HOME=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+        if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
+            echo -e "  ANDROID_NDK_HOME: ${GREEN}已配置且生效${NC} (${YELLOW}${ANDROID_NDK_HOME}${NC})"
         else
-            echo -e "  ANDROID_NDK_HOME: ${YELLOW}已配置(未生效)${NC}"
+            echo -e "  ANDROID_NDK_HOME: ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  ANDROID_NDK_HOME: ${RED}未配置${NC}"
         env_missing="${env_missing}ANDROID_NDK_HOME "
     fi
 
-    if grep -q "GOROOT" ~/.bashrc 2>/dev/null; then
-        local current_val="${GOROOT:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  GOROOT:         ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export GOROOT=" ~/.bashrc 2>/dev/null; then
+        if [[ -n "${GOROOT:-}" ]]; then
+            echo -e "  GOROOT:         ${GREEN}已配置且生效${NC} (${YELLOW}${GOROOT}${NC})"
         else
-            echo -e "  GOROOT:         ${YELLOW}已配置(未生效)${NC}"
+            local cfg_val=$(grep "export GOROOT=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+            echo -e "  GOROOT:         ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  GOROOT:         ${RED}未配置${NC}"
         env_missing="${env_missing}GOROOT "
     fi
 
-    if grep -q "NVM_DIR" ~/.bashrc 2>/dev/null; then
-        local current_val="${NVM_DIR:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  NVM_DIR:        ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export NVM_DIR=" ~/.bashrc 2>/dev/null; then
+        if [[ -n "${NVM_DIR:-}" ]]; then
+            echo -e "  NVM_DIR:        ${GREEN}已配置且生效${NC} (${YELLOW}${NVM_DIR}${NC})"
         else
-            echo -e "  NVM_DIR:        ${YELLOW}已配置(未生效)${NC}"
+            local cfg_val=$(grep "export NVM_DIR=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+            echo -e "  NVM_DIR:        ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  NVM_DIR:        ${RED}未配置${NC}"
         env_missing="${env_missing}NVM_DIR "
     fi
 
-    if grep -q "PYENV_ROOT" ~/.bashrc 2>/dev/null; then
-        local current_val="${PYENV_ROOT:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  PYENV_ROOT:     ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export PYENV_ROOT=" ~/.bashrc 2>/dev/null; then
+        if [[ -n "${PYENV_ROOT:-}" ]]; then
+            echo -e "  PYENV_ROOT:     ${GREEN}已配置且生效${NC} (${YELLOW}${PYENV_ROOT}${NC})"
         else
-            echo -e "  PYENV_ROOT:     ${YELLOW}已配置(未生效)${NC}"
+            local cfg_val=$(grep "export PYENV_ROOT=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+            echo -e "  PYENV_ROOT:     ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  PYENV_ROOT:     ${RED}未配置${NC}"
         env_missing="${env_missing}PYENV_ROOT "
     fi
 
-    if grep -q "JAVA_HOME" ~/.bashrc 2>/dev/null; then
-        local current_val="${JAVA_HOME:-}"
-        if [[ -n "$current_val" ]]; then
-            echo -e "  JAVA_HOME:      ${GREEN}已配置${NC} (当前值: ${YELLOW}${current_val}${NC})"
+    if grep -q "export JAVA_HOME=" ~/.bashrc 2>/dev/null; then
+        if [[ -n "${JAVA_HOME:-}" ]]; then
+            echo -e "  JAVA_HOME:      ${GREEN}已配置且生效${NC} (${YELLOW}${JAVA_HOME}${NC})"
         else
-            echo -e "  JAVA_HOME:      ${YELLOW}已配置(未生效)${NC}"
+            local cfg_val=$(grep "export JAVA_HOME=" ~/.bashrc | head -1 | sed 's/.*="\?\([^"]*\)"\?/\1/')
+            echo -e "  JAVA_HOME:      ${YELLOW}已配置${NC} (配置值: ${cfg_val}, 需重新登录生效)"
         fi
     else
         echo -e "  JAVA_HOME:      ${RED}未配置${NC}"
@@ -425,7 +430,7 @@ verify_install() {
     if [[ -n "$env_missing" ]]; then
         echo
         warning "缺少环境变量: $env_missing"
-        log "请运行选项7自动修复，或手动执行 write_env_vars 函数"
+        log "请运行选项7自动修复"
     fi
 
     echo -e "${PURPLE}===================================${NC}"
@@ -465,143 +470,204 @@ repair_missing() {
 }
 
 repair_components() {
-    log "正在自动检测并修复缺失的开发组件..."
+    log "正在检测开发组件..."
     echo
 
     local repairs_made=0
-    local has_error=false
+    local missing_list=()
 
-    # 0. 先安装 Java JDK (NDK 需要)
-    if ! command -v java &> /dev/null; then
-        log "Java JDK 未安装，正在安装 (NDK 需要)..."
-        install_java
-        if command -v java &> /dev/null; then
-            success "Java JDK 安装成功 ✓"
-            ((repairs_made++)) || true
-        else
-            warning "Java JDK 安装失败"
-            has_error=true
-        fi
-    else
-        success "Java JDK 已安装 ✓"
-    fi
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${PURPLE}🔍 组件检测结果${NC}"
+    echo -e "${PURPLE}===================================${NC}"
 
-    # 1. 如果 Rust 已安装，但 NDK 缺失 → 安装 NDK
+    # Rust
     if command -v rustc &> /dev/null; then
-        local ndk_path="$HOME/android-sdk/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
-        if [[ ! -f "$ndk_path" ]]; then
-            log "检测到 Rust 已安装，但 Android NDK 缺失 → 正在安装..."
-            ensure_android_sdk
-            export PATH="$HOME/android-sdk/cmdline-tools/latest/bin:$PATH"
-            log "  ↳ 安装 Android NDK (约1GB，请耐心等待)..."
-            "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" > /dev/null 2>&1 || error "NDK 安装失败"
-            if [[ -f "$ndk_path" ]]; then
-                success "Android NDK 安装成功 ✓"
-                ((repairs_made++)) || true
-            else
-                warning "Android NDK 安装失败，请手动检查"
-                has_error=true
-            fi
-        else
-            success "Android NDK 已存在 ✓"
-        fi
+        echo -e "  Rust:        ${GREEN}已安装${NC} ($(rustc --version 2>&1 | head -n1))"
     else
-        warning "Rust 未安装，跳过 NDK 安装"
+        echo -e "  Rust:        ${RED}未安装${NC}"
+        missing_list+=("rust")
     fi
 
-    # 2. 安装 cargo-apk
-    if ! command -v cargo-apk &> /dev/null; then
-        log "安装 cargo-apk (Rust APK 打包工具)..."
-        if cargo install cargo-apk 2>&1 | while IFS= read -r line; do
-            echo -e "\r  ↳ $line" >&2
-        done; then
-            success "cargo-apk 安装成功 ✓"
-            ((repairs_made++)) || true
-        else
-            warning "cargo-apk 安装失败"
-            has_error=true
-        fi
+    # Go
+    if command -v go &> /dev/null; then
+        echo -e "  Go:          ${GREEN}已安装${NC} ($(go version 2>&1 | head -n1))"
     else
-        success "cargo-apk 已安装 ✓"
+        echo -e "  Go:          ${RED}未安装${NC}"
+        missing_list+=("go")
+    fi
+
+    # Node.js
+    if command -v node &> /dev/null; then
+        echo -e "  Node.js:     ${GREEN}已安装${NC} ($(node --version))"
+    else
+        echo -e "  Node.js:     ${RED}未安装${NC}"
+        missing_list+=("node")
+    fi
+
+    # Python
+    if command -v python3 &> /dev/null; then
+        echo -e "  Python:      ${GREEN}已安装${NC} ($(python3 --version 2>&1))"
+    else
+        echo -e "  Python:      ${RED}未安装${NC}"
+        missing_list+=("python")
+    fi
+
+    # Java JDK
+    if command -v java &> /dev/null; then
+        echo -e "  Java JDK:    ${GREEN}已安装${NC} ($(java --version 2>&1 | head -n1))"
+    else
+        echo -e "  Java JDK:    ${RED}未安装${NC}"
+        missing_list+=("java")
+    fi
+
+    # Android NDK
+    local ndk_path="$HOME/android-sdk/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+    if [[ -f "$ndk_path" ]]; then
+        echo -e "  Android NDK: ${GREEN}已安装${NC} (v${NDK_VERSION})"
+    else
+        echo -e "  Android NDK: ${RED}未安装${NC}"
+        missing_list+=("ndk")
+    fi
+
+    # cargo-apk
+    if command -v cargo-apk &> /dev/null; then
+        echo -e "  cargo-apk:   ${GREEN}已安装${NC}"
+    else
+        if command -v rustc &> /dev/null; then
+            echo -e "  cargo-apk:   ${YELLOW}未安装${NC}"
+            missing_list+=("cargo-apk")
+        else
+            echo -e "  cargo-apk:   ${GRAY}跳过(Rust未安装)${NC}"
+        fi
+    fi
+
+    echo -e "${PURPLE}===================================${NC}"
+    echo
+
+    if [[ ${#missing_list[@]} -eq 0 ]]; then
+        success "所有组件都已安装！"
+        return
+    fi
+
+    echo "缺失组件: ${missing_list[*]}"
+    echo
+    read -p "是否自动安装缺失组件？(y/n): " -r confirm
+    
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+        warning "已取消"
+        return
     fi
 
     echo
-    if [[ "$has_error" == "true" ]]; then
-        warning "部分组件安装遇到问题，请查看上方错误信息"
-    else
-        success "修复完成！共修复 $repairs_made 项组件"
-    fi
+    for component in "${missing_list[@]}"; do
+        case $component in
+            rust)
+                log "安装 Rust..."
+                install_rust_only
+                ((repairs_made++)) || true
+                ;;
+            go)
+                log "安装 Go..."
+                install_go
+                ((repairs_made++)) || true
+                ;;
+            node)
+                log "安装 Node.js..."
+                install_nodejs
+                ((repairs_made++)) || true
+                ;;
+            python)
+                log "安装 Python..."
+                install_python
+                ((repairs_made++)) || true
+                ;;
+            java)
+                log "安装 Java JDK..."
+                install_java
+                ((repairs_made++)) || true
+                ;;
+            ndk)
+                log "安装 Android NDK..."
+                if ! command -v java &> /dev/null; then
+                    warning "NDK 需要 Java JDK，先安装 Java..."
+                    install_java
+                fi
+                install_ndk_only
+                ((repairs_made++)) || true
+                ;;
+            cargo-apk)
+                log "安装 cargo-apk..."
+                cargo install cargo-apk
+                ((repairs_made++)) || true
+                ;;
+        esac
+    done
+
+    echo
+    success "修复完成！共修复 $repairs_made 项组件"
     echo
     verify_install
 }
 
 repair_env_vars() {
-    log "正在检查并修复环境变量..."
     echo
-
-    if [[ -f "$HOME/.bashrc" ]]; then
-        source "$HOME/.bashrc" 2>/dev/null || true
-    fi
+    echo -e "${PURPLE}===================================${NC}"
+    echo -e "${PURPLE}🔧 环境变量修复${NC}"
+    echo -e "${PURPLE}===================================${NC}"
 
     local env_fixed=0
-    
-    if ! grep -q "ANDROID_HOME" ~/.bashrc 2>/dev/null && [[ -d "$HOME/android-sdk" ]]; then
-        echo 'export ANDROID_HOME="$HOME/android-sdk"' >> ~/.bashrc
-        echo 'export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"' >> ~/.bashrc
-        success "ANDROID_HOME 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
-    if ! grep -q "ANDROID_NDK_HOME" ~/.bashrc 2>/dev/null && [[ -d "$HOME/android-sdk/ndk/${NDK_VERSION}" ]]; then
-        echo "export ANDROID_NDK_HOME=\"\$HOME/android-sdk/ndk/${NDK_VERSION}\"" >> ~/.bashrc
-        success "ANDROID_NDK_HOME 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
-    if ! grep -q "GOROOT" ~/.bashrc 2>/dev/null && command -v go &> /dev/null; then
-        echo 'export GOROOT="/usr/local/go"' >> ~/.bashrc
-        echo 'export PATH="$GOROOT/bin:$PATH"' >> ~/.bashrc
-        success "GOROOT 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
-    if ! grep -q "NVM_DIR" ~/.bashrc 2>/dev/null && [[ -d "$HOME/.nvm" ]]; then
-        echo 'export NVM_DIR="$HOME/.nvm"' >> ~/.bashrc
-        echo '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"' >> ~/.bashrc
-        success "NVM_DIR 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
-    if ! grep -q "PYENV_ROOT" ~/.bashrc 2>/dev/null && [[ -d "$HOME/.pyenv" ]]; then
-        echo 'export PYENV_ROOT="$HOME/.pyenv"' >> ~/.bashrc
-        echo 'command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"' >> ~/.bashrc
-        echo 'eval "$(pyenv init -)"' >> ~/.bashrc
-        success "PYENV_ROOT 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
-    if ! grep -q "JAVA_HOME" ~/.bashrc 2>/dev/null && command -v java &> /dev/null; then
-        local java_home=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
-        if [[ -n "$java_home" ]]; then
-            echo "export JAVA_HOME=\"$java_home\"" >> ~/.bashrc
-            echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> ~/.bashrc
-            success "JAVA_HOME 环境变量已添加 ✓"
-            ((env_fixed++)) || true
+    local to_fix=()
+
+    check_and_add_var() {
+        local var_name="$1"
+        local check_cmd="$2"
+        local add_cmd="$3"
+        
+        if ! grep -qE "export ${var_name}=" ~/.bashrc 2>/dev/null && eval "$check_cmd"; then
+            to_fix+=("$var_name|$add_cmd")
         fi
+    }
+
+    check_and_add_var "ANDROID_HOME" "[[ -d \"\$HOME/android-sdk\" ]]" 'echo "export ANDROID_HOME=\"\$HOME/android-sdk\"" >> ~/.bashrc'
+    check_and_add_var "ANDROID_NDK_HOME" "[[ -d \"\$HOME/android-sdk/ndk/${NDK_VERSION}\" ]]" "echo \"export ANDROID_NDK_HOME=\\\"\\\$HOME/android-sdk/ndk/${NDK_VERSION}\\\"\" >> ~/.bashrc"
+    check_and_add_var "GOROOT" "command -v go &> /dev/null" 'echo "export GOROOT=\"/usr/local/go\"" >> ~/.bashrc && echo "export PATH=\"\$GOROOT/bin:\$PATH\"" >> ~/.bashrc'
+    check_and_add_var "NVM_DIR" "[[ -d \"\$HOME/.nvm\" ]]" 'echo "export NVM_DIR=\"\$HOME/.nvm\"" >> ~/.bashrc && echo "[ -s \"\$NVM_DIR/nvm.sh\" ] && . \"\$NVM_DIR/nvm.sh\"" >> ~/.bashrc'
+    check_and_add_var "PYENV_ROOT" "[[ -d \"\$HOME/.pyenv\" ]]" 'echo "export PYENV_ROOT=\"\$HOME/.pyenv\"" >> ~/.bashrc && echo "command -v pyenv >/dev/null || export PATH=\"\$PYENV_ROOT/bin:\$PATH\"" >> ~/.bashrc && echo "eval \"\$(pyenv init -)\"" >> ~/.bashrc'
+    check_and_add_var "JAVA_HOME" "command -v java &> /dev/null" "echo \"export JAVA_HOME=\\\"/usr/lib/jvm/java-21-openjdk-amd64\\\"\" >> ~/.bashrc && echo \"export PATH=\\\"\$JAVA_HOME/bin:\$PATH\\\"\" >> ~/.bashrc"
+    check_and_add_var "CARGO_HOME" "[[ -f \"\$HOME/.cargo/env\" ]]" 'echo "source \"\$HOME/.cargo/env\"" >> ~/.bashrc'
+
+    if [[ ${#to_fix[@]} -eq 0 ]]; then
+        echo "  所有环境变量已在 ~/.bashrc 中配置"
+        echo "  如需生效，请运行: source ~/.bashrc"
+        echo "  或重新打开终端"
+        return
     fi
-    
-    if ! grep -q "\.cargo/env" ~/.bashrc 2>/dev/null && [[ -f "$HOME/.cargo/env" ]]; then
-        echo 'source "$HOME/.cargo/env"' >> ~/.bashrc
-        success "Cargo 环境变量已添加 ✓"
-        ((env_fixed++)) || true
-    fi
-    
+
+    echo "  缺失的环境变量: ${#to_fix[@]} 项"
+    for item in "${to_fix[@]}"; do
+        local var_name="${item%%|*}"
+        echo -e "    - ${YELLOW}${var_name}${NC}"
+    done
     echo
-    if [[ $env_fixed -gt 0 ]]; then
-        success "已修复 $env_fixed 项环境变量"
-    else
-        success "环境变量已配置完整 ✓"
+    read -p "  是否添加这些环境变量？(y/n): " -r confirm
+    
+    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+        warning "已取消"
+        return
     fi
+
+    echo
+    for item in "${to_fix[@]}"; do
+        local var_name="${item%%|*}"
+        local add_cmd="${item#*|}"
+        eval "$add_cmd"
+        success "${var_name} 已添加 ✓"
+        ((env_fixed++)) || true
+    done
+
+    echo
+    success "已修复 $env_fixed 项环境变量"
+    echo "  注意: 运行 'source ~/.bashrc' 或重新打开终端使变量生效"
     echo
     verify_install
 }
