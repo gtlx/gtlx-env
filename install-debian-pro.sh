@@ -443,6 +443,28 @@ verify_install() {
 
 # 自动修复缺失项
 repair_missing() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  自动修复选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 修复缺失组件"
+    echo "  2) 修复环境变量"
+    echo "  3) 全部修复"
+    echo "  0) 返回"
+    echo
+    read -p "请选择: " -r repair_choice
+    echo
+
+    case $repair_choice in
+        1) repair_components ;;
+        2) repair_env_vars ;;
+        3) repair_components && repair_env_vars ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+repair_components() {
     log "正在自动检测并修复缺失的开发组件..."
     echo
 
@@ -503,13 +525,24 @@ repair_missing() {
         success "cargo-apk 已安装 ✓"
     fi
 
-    # 3. 重新加载环境变量
+    echo
+    if [[ "$has_error" == "true" ]]; then
+        warning "部分组件安装遇到问题，请查看上方错误信息"
+    else
+        success "修复完成！共修复 $repairs_made 项组件"
+    fi
+    echo
+    verify_install
+}
+
+repair_env_vars() {
+    log "正在检查并修复环境变量..."
+    echo
+
     if [[ -f "$HOME/.bashrc" ]]; then
         source "$HOME/.bashrc" 2>/dev/null || true
     fi
 
-    # 4. 修复环境变量
-    log "正在检查并修复环境变量..."
     local env_fixed=0
     
     if ! grep -q "ANDROID_HOME" ~/.bashrc 2>/dev/null && [[ -d "$HOME/android-sdk" ]]; then
@@ -520,7 +553,7 @@ repair_missing() {
     fi
     
     if ! grep -q "ANDROID_NDK_HOME" ~/.bashrc 2>/dev/null && [[ -d "$HOME/android-sdk/ndk/${NDK_VERSION}" ]]; then
-        echo 'export ANDROID_NDK_HOME="$HOME/android-sdk/ndk/${NDK_VERSION}"' >> ~/.bashrc
+        echo "export ANDROID_NDK_HOME=\"\$HOME/android-sdk/ndk/${NDK_VERSION}\"" >> ~/.bashrc
         success "ANDROID_NDK_HOME 环境变量已添加 ✓"
         ((env_fixed++)) || true
     fi
@@ -563,18 +596,11 @@ repair_missing() {
         ((env_fixed++)) || true
     fi
     
+    echo
     if [[ $env_fixed -gt 0 ]]; then
-        log "已修复 $env_fixed 项环境变量"
+        success "已修复 $env_fixed 项环境变量"
     else
         success "环境变量已配置完整 ✓"
-    fi
-
-    # 5. 验证结果
-    echo
-    if [[ "$has_error" == "true" ]]; then
-        warning "部分组件安装遇到问题，请查看上方错误信息"
-    else
-        success "修复完成！共修复 $repairs_made 项组件"
     fi
     echo
     verify_install
