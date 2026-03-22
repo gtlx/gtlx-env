@@ -597,6 +597,10 @@ repair_components() {
                 ;;
             cargo-apk)
                 log "安装 cargo-apk..."
+                if ! command -v cc &> /dev/null; then
+                    log "安装 Rust 编译依赖 (build-essential)..."
+                    sudo apt update && sudo apt install -y build-essential
+                fi
                 cargo install cargo-apk
                 ((repairs_made++)) || true
                 ;;
