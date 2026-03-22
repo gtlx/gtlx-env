@@ -1265,7 +1265,6 @@ show_menu() {
     echo " 12) 一键换源"
     echo " 13) Android SDK/NDK (Rust集成)"
     echo " 14) Java JDK"
-    echo " 15) 安卓依赖 (独立安装:Java+SDK+NDK)"
     echo "  0) 退出"
     echo
     read -p "请选择要执行的操作（可多选，如：1 2 3）: " -r choices
@@ -1345,7 +1344,6 @@ main() {
                 12) change_sources ;;
                 13) install_rust_android_sdk_ndk ;;
                 14) install_java ;;
-                15) install_android_deps_only ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
             esac
