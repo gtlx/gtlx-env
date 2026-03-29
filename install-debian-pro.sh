@@ -931,12 +931,12 @@ cleanup_cache() {
 
     local freed=0
 
-    # 1. 删除 /tmp 下的安装包
+    # 1. 删除 /tmp 下的安装包（只删除当前用户的文件）
     if [[ -d /tmp ]]; then
-        local zip_files=$(find /tmp -name "*.zip" 2>/dev/null | wc -l)
+        local zip_files=$(find /tmp -user "$USER" -name "*.zip" 2>/dev/null | wc -l)
         if [[ $zip_files -gt 0 ]]; then
             log "删除临时 ZIP 文件..."
-            find /tmp -name "*.zip" -delete
+            find /tmp -user "$USER" -name "*.zip" -delete 2>/dev/null || true
             freed=$((freed + zip_files))
         fi
     fi
