@@ -1261,7 +1261,7 @@ ensure_android_sdk() {
     rm -f commandlinetools-linux-11076708_latest.zip
     export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
     yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-    "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || true
+    "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 }
 
 # 安卓开发环境（Java + SDK + NDK + Gradle）
@@ -1373,9 +1373,32 @@ write_android_env_vars() {
     success "安卓环境变量已写入 ~/.bashrc"
 }
 
+ensure_android_build_tools() {
+    local sdkmanager="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+    [[ ! -f "$sdkmanager" ]] && return 1
+    
+    local build_tools_version
+    build_tools_version=$("$sdkmanager" --list 2>/dev/null | grep "build-tools;" | head -1 | sed 's/.*build-tools;//' | awk '{print $1}')
+    [[ -z "$build_tools_version" ]] && build_tools_version="34.0.0"
+    
+    if [[ -d "$ANDROID_SDK_ROOT/build-tools/$build_tools_version" ]]; then
+        success "Build Tools ${build_tools_version} 已安装"
+        return 0
+    fi
+    
+    log "正在安装 Build Tools ${build_tools_version}..."
+    "$sdkmanager" "build-tools;${build_tools_version}" > /dev/null 2>&1 || true
+    
+    if [[ -d "$ANDROID_SDK_ROOT/build-tools/$build_tools_version" ]]; then
+        success "Build Tools ${build_tools_version} 安装完成"
+    else
+        warning "Build Tools 安装失败"
+    fi
+}
+
 install_android_sdk_only() {
     if [[ -f "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]]; then
-        success "Android SDK 已存在，跳过安装"
+        success "Android SDK 已存在"
         echo "  安装目录: ${YELLOW}$ANDROID_SDK_ROOT${NC}"
     else
         log "正在安装 Android SDK..."
@@ -1383,6 +1406,8 @@ install_android_sdk_only() {
         success "Android SDK 安装完成"
         echo "  安装目录: ${YELLOW}$ANDROID_SDK_ROOT${NC}"
     fi
+    
+    ensure_android_build_tools
 }
 
 install_android_sdk_ndk_only() {
