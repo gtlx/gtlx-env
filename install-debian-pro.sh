@@ -1167,9 +1167,11 @@ ensure_android_sdk() {
     log "下载 Android Command Line Tools..."
     curl -# -O "$ANDROID_SDK_URL"
     unzip -o commandlinetools-linux-11076708_latest.zip
-    rm -rf cmdline-tools
+    rm -rf cmdline-tools.old
+    mv cmdline-tools cmdline-tools.old
     mkdir -p cmdline-tools/latest
-    mv cmdline-tools/bin cmdline-tools/lib cmdline-tools/source.properties cmdline-tools/NOTICE.txt cmdline-tools/latest/ 2>/dev/null || true
+    mv cmdline-tools.old/bin cmdline-tools.old/lib cmdline-tools.old/source.properties cmdline-tools.old/NOTICE.txt cmdline-tools/latest/ 2>/dev/null || true
+    rm -rf cmdline-tools.old
     rm -f commandlinetools-linux-11076708_latest.zip
     export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
     yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
