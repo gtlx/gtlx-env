@@ -241,14 +241,26 @@ EOF
 }
 
 check_source_rust() {
-    if [[ -f "$HOME/.cargo/config.toml" ]]; then
+    if [[ -f "$HOME/.cargo/config.toml" ]] || [[ -f "$HOME/.cargo/config" ]]; then
         return 0
+    fi
+    if [[ -d "$HOME/.cargo" ]]; then
+        local config=$(cat ~/.cargo/config.toml ~/.cargo/config 2>/dev/null)
+        if [[ "$config" == *"ustc"* || "$config" == *"mirrors.ustc"* || "$config" == *"china"* ]]; then
+            return 0
+        fi
     fi
     return 1
 }
 
 check_source_go() {
-    if grep -q "GOPROXY" ~/.bashrc 2>/dev/null || [[ "$GOPROXY" == *"goproxy.cn"* ]]; then
+    if grep -q "GOPROXY" ~/.bashrc ~/.profile ~/.zshrc 2>/dev/null; then
+        return 0
+    fi
+    if [[ -n "$GOPROXY" ]]; then
+        return 0
+    fi
+    if [[ -f "$HOME/.config/go/env" ]]; then
         return 0
     fi
     return 1
@@ -257,7 +269,7 @@ check_source_go() {
 check_source_npm() {
     if command -v npm &> /dev/null; then
         local registry=$(npm config get registry 2>/dev/null)
-        if [[ "$registry" == *"npmmirror.com"* || "$registry" == *"taobao"* ]]; then
+        if [[ "$registry" == *"npmmirror.com"* || "$registry" == *"taobao"* || "$registry" == *"ustc"* ]]; then
             return 0
         fi
     fi
@@ -265,7 +277,10 @@ check_source_npm() {
 }
 
 check_source_pip() {
-    if [[ -f "$HOME/.pip/pip.conf" ]]; then
+    if [[ -f "$HOME/.pip/pip.conf" ]] || [[ -f "$HOME/.config/pip/pip.conf" ]]; then
+        return 0
+    fi
+    if pip config list 2>/dev/null | grep -q "global"; then
         return 0
     fi
     return 1
@@ -1448,9 +1463,7 @@ main() {
                         check_and_change_source "$choice"
                     done
                     echo
-                    success "换源完成"
-                    read -p "按回车键继续..."
-                    continue
+                    success "换源完成，继续安装..."
                 fi
             fi
         fi
