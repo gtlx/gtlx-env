@@ -1264,7 +1264,7 @@ ensure_android_sdk() {
     "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" > /dev/null 2>&1 || true
 }
 
-# 安卓开发环境（Java + SDK + NDK）
+# 安卓开发环境（Java + SDK + NDK + Gradle）
 install_android_dev_env() {
     echo
     echo -e "${PURPLE}=============================${NC}"
@@ -1273,7 +1273,8 @@ install_android_dev_env() {
     echo "  1) Java JDK"
     echo "  2) Android SDK"
     echo "  3) Android NDK"
-    echo "  4) 全部安装 (Java + SDK + NDK)"
+    echo "  4) Gradle"
+    echo "  5) 全部安装 (Java + SDK + NDK + Gradle)"
     echo "  0) 返回"
     echo
     read -p "请选择: " -r android_choice
@@ -1289,16 +1290,40 @@ install_android_dev_env() {
             fi
             install_ndk_with_java
             ;;
-        4)
+        4) install_gradle ;;
+        5)
             log "正在安装安卓完整开发环境..."
             install_java
             install_android_sdk_only
             install_ndk_with_java
+            install_gradle
             success "安卓开发环境全部安装完成！"
             ;;
         0) return ;;
         *) error "无效选择" ;;
     esac
+}
+
+# 安装 Gradle
+install_gradle() {
+    if command -v gradle &> /dev/null; then
+        success "Gradle $(gradle --version 2>&1 | head -n1) 已安装，跳过"
+        return
+    fi
+
+    log "正在安装 Gradle..."
+    local GRADLE_VERSION="8.7"
+    local ARCHIVE_NAME="gradle-${GRADLE_VERSION}-bin.zip"
+    local GRADLE_URL="https://services.gradle.org/distributions/${ARCHIVE_NAME}"
+
+    cd /tmp
+    curl -# -L -O "$GRADLE_URL" || error "Gradle 下载失败"
+    
+    sudo unzip -o "$ARCHIVE_NAME" -d /opt/
+    sudo ln -sf "/opt/gradle-${GRADLE_VERSION}/bin/gradle" /usr/local/bin/gradle
+    
+    rm -f "$ARCHIVE_NAME"
+    success "Gradle ${GRADLE_VERSION} 安装完成"
 }
 
 install_android_sdk_ndk_full() {
