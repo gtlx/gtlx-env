@@ -24,8 +24,14 @@
 ## 使用方法
 
 ```bash
-bash install-debian.sh
+bash install-debian-pro.sh
 ```
+
+### 网络检测优化
+
+- 超时时间：3秒（避免长时间等待）
+- 输出格式：一行显示所有检测结果（●绿色=成功，○红色=失败）
+- 镜像源检测：外网不通时自动检测国内镜像站
 
 ### 功能菜单
 
@@ -46,7 +52,7 @@ bash install-debian.sh
 
 ### 专业版额外功能（install-debian-pro.sh）
 
-- **网络检测**：自动检测能否访问外网
+- **网络检测**：自动检测能否访问外网，换源后自动识别国内镜像站
 - **一键换源**：支持 APT/Go/NPM/pip/Cargo 换源
 - **自动换源提醒**：安装前检测网络，网络不通时提示换源
 
@@ -63,8 +69,6 @@ bash install-debian.sh
 
 ### Rust 安装子菜单
 
-1. 仅安装 Rust
-2. Rust + Android SDK
-3. Rust + Android SDK + NDK
-4. Rust + Android SDK + NDK + Java JDK
+1. 仅安装 Rust (rustup)
+2. 安装 Rust + cargo-apk
 0. 返回上级菜单

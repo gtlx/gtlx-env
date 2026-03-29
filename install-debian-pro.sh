@@ -6,7 +6,7 @@
 #   功能：安装、验证、修复、导出、清理、重装
 #   作者：AI助手
 #   用途：个人开发 / 团队部署 / CI/CD 初始化
-#   使用：bash install-debian.sh
+#   使用：bash install-debian-pro.sh
 # ===============================================
 
 set -euo pipefail  # 严格模式
@@ -1042,6 +1042,49 @@ install_rust_only() {
     success "Rust 安装完成"
 }
 
+install_rust_menu() {
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Rust 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 仅安装 Rust (rustup)"
+    echo "  2) 安装 Rust + cargo-apk"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r rust_choice
+    echo
+
+    case $rust_choice in
+        1) install_rust_only ;;
+        2)
+            install_rust_only
+            log "正在安装 cargo-apk..."
+            if ! command -v cc &> /dev/null; then
+                log "安装编译依赖..."
+                sudo apt update && sudo apt install -y build-essential
+            fi
+            cargo install cargo-apk
+            success "cargo-apk 安装完成"
+            ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+install_cargo_apk() {
+    log "正在安装 cargo-apk..."
+    if ! command -v rustup &> /dev/null; then
+        log "Rust 未安装，先安装 Rust..."
+        install_rust_only
+    fi
+    if ! command -v cc &> /dev/null; then
+        log "安装编译依赖..."
+        sudo apt update && sudo apt install -y build-essential
+    fi
+    cargo install cargo-apk
+    success "cargo-apk 安装完成"
+}
+
 install_ndk_with_java() {
     local ndk_path=$(get_ndk_path)
     
@@ -1491,7 +1534,7 @@ main() {
             case $choice in
                 1)
                     check_and_change_source "1"
-                    install_rust_only ;;
+                    install_rust_menu ;;
                 2)
                     check_and_change_source "2"
                     install_go ;;
@@ -1508,6 +1551,7 @@ main() {
                     check_and_change_source "3"
                     check_and_change_source "4"
                     install_rust_only
+                    install_cargo_apk
                     GO_VERSION=$(get_latest_go_version)
                     log "正在安装 Go ${GO_VERSION}..."
                     if command -v go &> /dev/null; then
