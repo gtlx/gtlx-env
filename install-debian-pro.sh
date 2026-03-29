@@ -118,7 +118,7 @@ check_network() {
     
     echo -n "  ["
     for url in "${test_urls[@]}"; do
-        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+        if curl --silent --connect-timeout 1 --head "$url" > /dev/null 2>&1; then
             echo -n "${GREEN}●${NC}"
             ((accessible++)) || true
         else
@@ -134,7 +134,7 @@ check_network() {
     
     echo -n "  镜像源 ["
     for url in "${mirror_urls[@]}"; do
-        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+        if curl --silent --connect-timeout 1 --head "$url" > /dev/null 2>&1; then
             echo -n "${GREEN}●${NC}"
             ((mirror_accessible++)) || true
         else
@@ -1354,8 +1354,8 @@ install_android_sdk_ndk_only() {
 
 get_latest_go_version() {
     local latest
-    latest=$(curl -s --max-time 5 https://go.dev/VERSION?m=text 2>/dev/null) || true
-    echo "${latest:-go1.25.5}" | sed 's/go//' | awk '{print $1}'
+    latest=$(curl -s --max-time 5 https://go.dev/VERSION?m=text 2>/dev/null | head -n1) || true
+    echo "${latest:-go1.25.5}" | sed 's/go//'
 }
 
 get_latest_java_version() {
@@ -1364,6 +1364,12 @@ get_latest_java_version() {
 
 # 安装 Go
 install_go() {
+    if command -v go &> /dev/null; then
+        local current_ver=$(go version 2>&1 | grep -oP 'go\K[0-9.]+')
+        success "Go ${current_ver} 已安装，跳过"
+        return
+    fi
+
     echo
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  Go 安装选项${NC}"
@@ -1391,13 +1397,6 @@ install_go() {
     fi
 
     log "正在安装 Go ${GO_VERSION}..."
-    if command -v go &> /dev/null; then
-        local current_ver=$(go version 2>&1 | grep -o 'go[0-9.]*' | sed 's/go//')
-        if [[ "$current_ver" == "$GO_VERSION" ]]; then
-            success "Go ${GO_VERSION} 已安装"
-            return
-        fi
-    fi
 
     ARCH="amd64"
     OS="linux"
@@ -1435,6 +1434,12 @@ install_nodejs() {
 
 # 安装 Python (使用 pyenv)
 install_python() {
+    if command -v python3 &> /dev/null; then
+        local ver=$(python3 --version 2>&1)
+        success "${ver} 已安装，跳过"
+        return
+    fi
+
     echo
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  Python 安装选项${NC}"
