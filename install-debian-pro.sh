@@ -1079,9 +1079,14 @@ install_cargo_apk() {
     fi
     
     local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+    if [[ -f "$cargo_home/config" ]] && grep -q "git://" "$cargo_home/config"; then
+        log "检测到旧的 Cargo 配置，尝试修复..."
+        rm -f "$cargo_home/config"
+    fi
+    
     if [[ -f "$cargo_home/config.toml" ]] && grep -q "replace-with" "$cargo_home/config.toml"; then
         log "检测到 Cargo 镜像配置，临时切换默认源..."
-        CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install cargo-apk --registry crates.io || \
+        CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install cargo-apk --registry crates-io || \
         cargo install cargo-apk
     else
         cargo install cargo-apk
