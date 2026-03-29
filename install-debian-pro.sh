@@ -17,7 +17,7 @@ if [[ -f "$HOME/.bashrc" ]]; then
 fi
 
 # 补充常见路径
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.nvm/versions/node/$(node -v 2>/dev/null)/bin:/usr/local/go/bin:$PATH"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.nvm/versions/node/v20.19.0/bin:/usr/local/go/bin:$PATH"
 
 # 常量定义
 NDK_VERSION="25.2.9519653"
@@ -421,7 +421,7 @@ verify_install() {
 
     # 6. Android NDK
     local ndk_path=$(get_ndk_path)
-    if [[ -f "$ndk_path" ]]; then
+    if [[ -x "$ndk_path" ]]; then
         echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
         echo -e "     安装目录: ${YELLOW}$(get_ndk_dir)${NC}"
         ((installed++)) || true
@@ -643,7 +643,7 @@ repair_components() {
 
     # Android NDK
     local ndk_path=$(get_ndk_path)
-    if [[ -f "$ndk_path" ]]; then
+    if [[ -x "$ndk_path" ]]; then
         echo -e "  Android NDK: ${GREEN}已安装${NC} (v${NDK_VERSION})"
     else
         echo -e "  Android NDK: ${RED}未安装${NC}"
@@ -842,7 +842,7 @@ export_env_report() {
         # Android NDK
         if command -v rustup &> /dev/null; then
             local ndk_path=$(get_ndk_path)
-            if [[ -f "$ndk_path" ]]; then
+            if [[ -x "$ndk_path" ]]; then
                 echo "Android NDK: 已安装 (v${NDK_VERSION})"
             else
                 echo "Android NDK: 未安装"
@@ -1046,6 +1046,20 @@ install_rust_only() {
 }
 
 install_rust_menu() {
+    if command -v rustup &> /dev/null; then
+        local rust_ver=$(rustc --version 2>&1)
+        success "Rust ${rust_ver} 已安装，跳过"
+        if command -v cargo-apk &> /dev/null; then
+            success "cargo-apk 已安装"
+        else
+            read -p "是否安装 cargo-apk？(y/n): " -r confirm
+            if [[ "$confirm" =~ ^[Yy]$ ]]; then
+                install_cargo_apk
+            fi
+        fi
+        return
+    fi
+
     echo
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  Rust 安装选项${NC}"
@@ -1100,7 +1114,7 @@ install_cargo_apk() {
 install_ndk_with_java() {
     local ndk_path=$(get_ndk_path)
     
-    if [[ -f "$ndk_path" ]]; then
+    if [[ -x "$ndk_path" ]]; then
         success "Android NDK 已存在，跳过安装"
     else
         if ! command -v java &> /dev/null; then
@@ -1117,7 +1131,7 @@ install_ndk_with_java() {
         local ndk_log="/tmp/ndk_install.log"
         "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" 2>&1 | tee "$ndk_log"
         
-        if [[ -f "$ndk_path" ]]; then
+        if [[ -x "$ndk_path" ]]; then
             success "Android NDK 安装成功"
         else
             error "NDK 安装失败，请查看日志: $ndk_log"
@@ -1414,11 +1428,12 @@ install_go() {
 
 # 安装 Node.js (使用 nvm)
 install_nodejs() {
-    log "正在安装 Node.js (通过 nvm)..."
     if command -v node &> /dev/null; then
-        success "Node.js 已存在，跳过安装"
+        success "Node.js $(node --version) 已安装，跳过"
         return
     fi
+
+    log "正在安装 Node.js (通过 nvm)..."
 
     if ! command -v nvm &> /dev/null; then
         curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
@@ -1465,16 +1480,6 @@ install_python() {
 
     if [[ -z "$PYTHON_VERSION" ]]; then
         error "版本号不能为空"
-    fi
-
-    if command -v python3 &> /dev/null; then
-        local ver=$(python3 --version 2>&1)
-        local major=$(echo "$ver" | grep -oP 'Python \K[0-9]+')
-        local target_major=$(echo "$PYTHON_VERSION" | cut -d. -f1)
-        if [[ "$major" == "$target_major" ]]; then
-            success "Python $ver 已安装 (满足需求)"
-            return
-        fi
     fi
 
     log "正在安装 Python $PYTHON_VERSION (通过 pyenv)..."
