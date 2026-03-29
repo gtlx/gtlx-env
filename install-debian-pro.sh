@@ -1366,7 +1366,6 @@ install_gradle() {
     echo -e "${PURPLE}=============================${NC}"
     echo "  1) 官方源下载 (services.gradle.org)"
     echo "  2) SDK Manager 安装 (推荐)"
-    echo "  3) APT 安装 (系统仓库，版本较旧)"
     echo "  0) 返回上级菜单"
     echo
     read -p "请选择: " -r gradle_choice
@@ -1375,7 +1374,6 @@ install_gradle() {
     case $gradle_choice in
         1) install_gradle_official ;;
         2) install_gradle_sdkmanager ;;
-        3) install_gradle_apt ;;
         0) return ;;
         *) error "无效选择" ;;
     esac
@@ -1421,13 +1419,6 @@ install_gradle_sdkmanager() {
         warning "SDK Manager 安装 Gradle 失败，尝试官方源..."
         install_gradle_official
     fi
-}
-
-install_gradle_apt() {
-    log "通过 APT 安装 Gradle..."
-    sudo apt update -qq
-    sudo apt install -y gradle || error "Gradle APT 安装失败"
-    success "Gradle 安装完成 (版本: $(gradle --version 2>&1 | head -n1))"
 }
 
 install_android_sdk_ndk_full() {
