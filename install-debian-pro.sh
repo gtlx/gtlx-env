@@ -1048,7 +1048,7 @@ install_rust_menu() {
     echo -e "${PURPLE}  Rust 安装选项${NC}"
     echo -e "${PURPLE}=============================${NC}"
     echo "  1) 仅安装 Rust (rustup)"
-    echo "  2) 安装 Rust + cargo-apk"
+    echo "  2) 仅安装 cargo-apk"
     echo "  0) 返回上级菜单"
     echo
     read -p "请选择: " -r rust_choice
@@ -1057,14 +1057,10 @@ install_rust_menu() {
     case $rust_choice in
         1) install_rust_only ;;
         2)
-            install_rust_only
-            log "正在安装 cargo-apk..."
-            if ! command -v cc &> /dev/null; then
-                log "安装编译依赖..."
-                sudo apt update && sudo apt install -y build-essential
+            if ! command -v cargo &> /dev/null; then
+                error "Rust/Cargo 未安装，请先选择选项1安装 Rust"
             fi
-            cargo install cargo-apk
-            success "cargo-apk 安装完成"
+            install_cargo_apk
             ;;
         0) return ;;
         *) error "无效选择" ;;
@@ -1081,7 +1077,15 @@ install_cargo_apk() {
         log "安装编译依赖..."
         sudo apt update && sudo apt install -y build-essential
     fi
-    cargo install cargo-apk
+    
+    local cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+    if [[ -f "$cargo_home/config.toml" ]] && grep -q "replace-with" "$cargo_home/config.toml"; then
+        log "检测到 Cargo 镜像配置，临时切换默认源..."
+        CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install cargo-apk --registry crates.io || \
+        cargo install cargo-apk
+    else
+        cargo install cargo-apk
+    fi
     success "cargo-apk 安装完成"
 }
 

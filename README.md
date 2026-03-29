@@ -70,5 +70,5 @@ bash install-debian-pro.sh
 ### Rust 安装子菜单
 
 1. 仅安装 Rust (rustup)
-2. 安装 Rust + cargo-apk
+2. 仅安装 cargo-apk
 0. 返回上级菜单
