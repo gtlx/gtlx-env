@@ -1408,10 +1408,10 @@ show_menu() {
     echo "  6) 全部安装"
     echo "  7) 验证所有安装"
     echo "  8) 自动修复缺失项"
-    echo "  9) 导出环境清单"
-    echo " 10) 清理缓存"
-    echo " 11) 完整重装（慎用）"
-    echo " 12) 检测网络环境"
+    echo "  9) 清理缓存"
+    echo " 10) 完整重装（慎用）"
+    echo " 11) 检测网络环境"
+    echo " 12) 导出环境清单"
     echo " 13) 一键换源"
     echo "  0) 退出"
     echo
@@ -1444,9 +1444,11 @@ main() {
                 warning "网络环境无法正常访问外网"
                 read -p "是否进行一键换源？(y/n): " -r confirm
                 if [[ "$confirm" =~ ^[Yy]$ ]]; then
-                    change_sources
+                    for choice in "${CHOICES[@]}"; do
+                        check_and_change_source "$choice"
+                    done
                     echo
-                    success "换源完成，请重新选择安装操作"
+                    success "换源完成"
                     read -p "按回车键继续..."
                     continue
                 fi
@@ -1498,10 +1500,10 @@ main() {
                     ;;
                 7) verify_install ;;
                 8) repair_missing ;;
-                9) export_env_report ;;
-                10) cleanup_cache ;;
-                11) full_reinstall ;;
-                12) check_network || true ;;
+                9) cleanup_cache ;;
+                10) full_reinstall ;;
+                11) check_network || true ;;
+                12) export_env_report ;;
                 13) change_sources ;;
                 0) echo "再见！"; exit 0 ;;
                 *) warning "无效选择：$choice" ;;
