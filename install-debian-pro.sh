@@ -16,6 +16,9 @@ if [[ -f "$HOME/.bashrc" ]]; then
     source "$HOME/.bashrc" 2>/dev/null || true
 fi
 
+# 补充常见路径
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$HOME/.nvm/versions/node/$(node -v 2>/dev/null)/bin:/usr/local/go/bin:$PATH"
+
 # 常量定义
 NDK_VERSION="25.2.9519653"
 ANDROID_SDK_URL="https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
