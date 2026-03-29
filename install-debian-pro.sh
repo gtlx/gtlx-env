@@ -1256,6 +1256,7 @@ install_android_dev_env() {
     echo "  1) Java JDK"
     echo "  2) Android SDK"
     echo "  3) Android NDK"
+    echo "  4) 全部安装 (Java + SDK + NDK)"
     echo "  0) 返回"
     echo
     read -p "请选择: " -r android_choice
@@ -1270,6 +1271,13 @@ install_android_dev_env() {
                 install_java
             fi
             install_ndk_with_java
+            ;;
+        4)
+            log "正在安装安卓完整开发环境..."
+            install_java
+            install_android_sdk_only
+            install_ndk_with_java
+            success "安卓开发环境全部安装完成！"
             ;;
         0) return ;;
         *) error "无效选择" ;;

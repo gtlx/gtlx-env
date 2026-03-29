@@ -78,4 +78,5 @@ bash install-debian-pro.sh
 1. Java JDK
 2. Android SDK
 3. Android NDK
+4. 全部安装 (Java + SDK + NDK)
 0. 返回上级菜单
