@@ -104,8 +104,15 @@ check_network() {
         "https://dl.google.com:443"
     )
     
+    local mirror_urls=(
+        "https://mirrors.ustc.edu.cn:443"
+        "https://mirrors.aliyun.com:443"
+        "https://npmmirror.com:443"
+    )
+    
     local accessible=0
     local failed=0
+    local mirror_accessible=0
     
     for url in "${test_urls[@]}"; do
         local domain=$(echo "$url" | sed 's|https://||' | cut -d: -f1)
@@ -119,13 +126,28 @@ check_network() {
         fi
     done
     
-    echo
-    if [[ $accessible -eq 3 ]]; then
+    if [[ $accessible -ge 1 ]]; then
+        echo
         success "网络环境正常（可访问国际网络）"
         return 0
-    elif [[ $accessible -ge 1 ]]; then
-        warning "网络环境受限（部分站点可访问）"
-        return 1
+    fi
+    
+    echo "  --- 检测镜像源 ---"
+    for url in "${mirror_urls[@]}"; do
+        local domain=$(echo "$url" | sed 's|https://||' | cut -d: -f1)
+        printf "  检测 %s... " "$domain"
+        if curl --silent --connect-timeout 5 --head "$url" > /dev/null 2>&1; then
+            echo -e "${GREEN}OK${NC}"
+            ((mirror_accessible++)) || true
+        else
+            echo -e "${RED}失败${NC}"
+        fi
+    done
+    
+    echo
+    if [[ $mirror_accessible -ge 1 ]]; then
+        success "网络环境正常（可访问镜像源）"
+        return 0
     else
         warning "网络环境较差或无法访问外网"
         return 2
