@@ -111,40 +111,35 @@ check_network() {
     )
     
     local accessible=0
-    local failed=0
     local mirror_accessible=0
     
+    echo -n "  ["
     for url in "${test_urls[@]}"; do
-        local domain=$(echo "$url" | sed 's|https://||' | cut -d: -f1)
-        printf "  检测 %s... " "$domain"
-        if curl --silent --connect-timeout 5 --head "$url" > /dev/null 2>&1; then
-            echo -e "${GREEN}OK${NC}"
+        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+            echo -n "${GREEN}●${NC}"
             ((accessible++)) || true
         else
-            echo -e "${RED}失败${NC}"
-            ((failed++)) || true
+            echo -n "${RED}○${NC}"
         fi
     done
+    echo "]"
     
     if [[ $accessible -ge 1 ]]; then
-        echo
         success "网络环境正常（可访问国际网络）"
         return 0
     fi
     
-    echo "  --- 检测镜像源 ---"
+    echo -n "  镜像源 ["
     for url in "${mirror_urls[@]}"; do
-        local domain=$(echo "$url" | sed 's|https://||' | cut -d: -f1)
-        printf "  检测 %s... " "$domain"
-        if curl --silent --connect-timeout 5 --head "$url" > /dev/null 2>&1; then
-            echo -e "${GREEN}OK${NC}"
+        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+            echo -n "${GREEN}●${NC}"
             ((mirror_accessible++)) || true
         else
-            echo -e "${RED}失败${NC}"
+            echo -n "${RED}○${NC}"
         fi
     done
+    echo "]"
     
-    echo
     if [[ $mirror_accessible -ge 1 ]]; then
         success "网络环境正常（可访问镜像源）"
         return 0
