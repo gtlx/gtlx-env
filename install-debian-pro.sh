@@ -1311,13 +1311,19 @@ install_gradle() {
         return
     fi
 
+    log "正在检测网络环境..."
+    if ! curl -sI --connect-timeout 5 "https://services.gradle.org" > /dev/null 2>&1; then
+        warning "无法访问 Gradle 官方源，可能下载缓慢"
+    fi
+
     log "正在安装 Gradle..."
     local GRADLE_VERSION="8.7"
     local ARCHIVE_NAME="gradle-${GRADLE_VERSION}-bin.zip"
     local GRADLE_URL="https://services.gradle.org/distributions/${ARCHIVE_NAME}"
 
     cd /tmp
-    curl -# -L -O "$GRADLE_URL" || error "Gradle 下载失败"
+    log "下载 Gradle ${GRADLE_VERSION} (约 100MB，可能需要几分钟)..."
+    curl -# -L --connect-timeout 30 --retry 3 -o "$ARCHIVE_NAME" "$GRADLE_URL" || error "Gradle 下载失败，请检查网络"
     
     sudo unzip -o "$ARCHIVE_NAME" -d /opt/
     sudo ln -sf "/opt/gradle-${GRADLE_VERSION}/bin/gradle" /usr/local/bin/gradle
