@@ -1254,8 +1254,8 @@ install_android_dev_env() {
     echo -e "${PURPLE}  安卓开发环境安装${NC}"
     echo -e "${PURPLE}=============================${NC}"
     echo "  1) Java JDK"
-    echo "  2) Java JDK + Android SDK"
-    echo "  3) Java JDK + Android SDK + NDK (完整)"
+    echo "  2) Android SDK"
+    echo "  3) Android NDK"
     echo "  0) 返回"
     echo
     read -p "请选择: " -r android_choice
@@ -1263,8 +1263,14 @@ install_android_dev_env() {
 
     case $android_choice in
         1) install_java ;;
-        2) install_java && install_android_sdk_only ;;
-        3) install_java && install_android_sdk_ndk_full ;;
+        2) install_android_sdk_only ;;
+        3) 
+            if ! command -v java &> /dev/null; then
+                warning "NDK 需要 Java JDK，先安装 Java..."
+                install_java
+            fi
+            install_ndk_with_java
+            ;;
         0) return ;;
         *) error "无效选择" ;;
     esac

@@ -72,3 +72,10 @@ bash install-debian-pro.sh
 1. 仅安装 Rust (rustup)
 2. 仅安装 cargo-apk
 0. 返回上级菜单
+
+### 安卓开发环境子菜单
+
+1. Java JDK
+2. Android SDK
+3. Android NDK
+0. 返回上级菜单
