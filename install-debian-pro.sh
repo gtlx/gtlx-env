@@ -1360,6 +1360,28 @@ install_gradle() {
         return
     fi
 
+    echo
+    echo -e "${PURPLE}=============================${NC}"
+    echo -e "${PURPLE}  Gradle 安装选项${NC}"
+    echo -e "${PURPLE}=============================${NC}"
+    echo "  1) 官方源下载 (services.gradle.org)"
+    echo "  2) SDK Manager 安装 (推荐)"
+    echo "  3) APT 安装 (系统仓库，版本较旧)"
+    echo "  0) 返回上级菜单"
+    echo
+    read -p "请选择: " -r gradle_choice
+    echo
+
+    case $gradle_choice in
+        1) install_gradle_official ;;
+        2) install_gradle_sdkmanager ;;
+        3) install_gradle_apt ;;
+        0) return ;;
+        *) error "无效选择" ;;
+    esac
+}
+
+install_gradle_official() {
     log "正在检测网络环境..."
     if ! curl -sI --connect-timeout 5 "https://services.gradle.org" > /dev/null 2>&1; then
         warning "无法访问 Gradle 官方源，可能下载缓慢"
@@ -1379,6 +1401,33 @@ install_gradle() {
     
     rm -f "$ARCHIVE_NAME"
     success "Gradle ${GRADLE_VERSION} 安装完成"
+}
+
+install_gradle_sdkmanager() {
+    log "通过 SDK Manager 安装 Gradle..."
+    
+    ensure_android_sdk
+    
+    local sdkmanager="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+    
+    log "安装 Gradle 插件..."
+    "$sdkmanager" "gradle" > /dev/null 2>&1 || true
+    
+    local gradle_path="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/gradle"
+    if [[ -f "$gradle_path" ]]; then
+        sudo ln -sf "$gradle_path" /usr/local/bin/gradle
+        success "Gradle 通过 SDK Manager 安装完成"
+    else
+        warning "SDK Manager 安装 Gradle 失败，尝试官方源..."
+        install_gradle_official
+    fi
+}
+
+install_gradle_apt() {
+    log "通过 APT 安装 Gradle..."
+    sudo apt update -qq
+    sudo apt install -y gradle || error "Gradle APT 安装失败"
+    success "Gradle 安装完成 (版本: $(gradle --version 2>&1 | head -n1))"
 }
 
 install_android_sdk_ndk_full() {
