@@ -164,7 +164,8 @@ change_sources() {
     echo "  4) NPM 换源（淘宝）"
     echo "  5) pip 换源（清华）"
     echo "  6) Cargo 换源（USTC）"
-    echo "  7) 全部换源"
+    echo "  7) Gradle 换源（阿里云）"
+    echo "  8) 全部换源"
     echo "  0) 返回"
     echo
     read -p "请选择: " -r source_choice
@@ -177,7 +178,8 @@ change_sources() {
         4) change_npm_source ;;
         5) change_pip_source ;;
         6) change_cargo_source ;;
-        7) change_apt_aliyun && change_go_source && change_npm_source && change_pip_source && change_cargo_source ;;
+        7) change_gradle_source ;;
+        8) change_apt_aliyun && change_go_source && change_npm_source && change_pip_source && change_cargo_source && change_gradle_source ;;
         0) return ;;
         *) error "无效选择" ;;
     esac
@@ -258,6 +260,53 @@ replace-with = "ustc"
 registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"
 EOF
     success "Cargo 源已更换为 USTC 镜像"
+}
+
+change_gradle_source() {
+    log "正在配置 Gradle 依赖镜像..."
+    mkdir -p ~/.gradle
+    cat > ~/.gradle/init.gradle << 'EOF'
+settingsEvaluated { settings ->
+    settings.pluginManagement {
+        repositories {
+            maven { url 'https://maven.aliyun.com/repository/public' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            maven { url 'https://maven.aliyun.com/repository/central' }
+            maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+            maven { url 'https://maven.aliyun.com/repository/jcenter' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            maven { url 'https://maven.aliyun.com/repository/central' }
+            gradlePluginPortal()
+            google()
+            mavenCentral()
+        }
+    }
+    settings.buildscript {
+        repositories {
+            maven { url 'https://maven.aliyun.com/repository/public' }
+            maven { url 'https://maven.aliyun.com/repository/google' }
+            maven { url 'https://maven.aliyun.com/repository/central' }
+            maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+            google()
+            mavenCentral()
+        }
+    }
+}
+
+allprojects {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/jcenter' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        google()
+        mavenCentral()
+        jcenter()
+    }
+}
+EOF
+    success "Gradle 依赖镜像已配置（阿里云）"
 }
 
 check_source_rust() {
