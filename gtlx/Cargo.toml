@@ -1,0 +1,31 @@
+[package]
+name = "gtlx"
+version = "0.1.0"
+edition = "2021"
+description = "Cross-platform development environment installer"
+license = "MIT"
+authors = ["gtlx"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive", "env"] }
+clap_complete = "4.5"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "blocking"], default-features = false }
+dialoguer = "0.11"
+indicatif = "0.17"
+colored = "2.1"
+thiserror = "2.0"
+log = "0.4"
+env_logger = "0.11"
+semver = "1.0"
+dirs = "5"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

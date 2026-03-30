@@ -1,0 +1,11 @@
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/toml_write-ab87e8138c00c026.d: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/key.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/string.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/value.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/write.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/libtoml_write-ab87e8138c00c026.rlib: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/key.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/string.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/value.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/write.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/libtoml_write-ab87e8138c00c026.rmeta: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/key.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/string.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/value.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/write.rs
+
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/lib.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/key.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/string.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/value.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/toml_write-0.1.2/src/write.rs:

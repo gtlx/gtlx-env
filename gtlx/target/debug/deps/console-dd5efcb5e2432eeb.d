@@ -1,0 +1,11 @@
+/home/gtlx/code/gtlx-sh/gtlx/target/debug/deps/console-dd5efcb5e2432eeb.d: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/common_term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/kb.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/unix_term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/utils.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/ansi.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/debug/deps/libconsole-dd5efcb5e2432eeb.rmeta: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/common_term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/kb.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/unix_term.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/utils.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/ansi.rs
+
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/lib.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/common_term.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/kb.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/term.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/unix_term.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/utils.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/console-0.15.11/src/ansi.rs:

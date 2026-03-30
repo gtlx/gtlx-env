@@ -1,0 +1,11 @@
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/hyper_rustls-ab33ce250f1be3d4.d: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/config.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector/builder.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/stream.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/libhyper_rustls-ab33ce250f1be3d4.rlib: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/config.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector/builder.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/stream.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/release/deps/libhyper_rustls-ab33ce250f1be3d4.rmeta: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/config.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector/builder.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/stream.rs
+
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/lib.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/config.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/connector/builder.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/hyper-rustls-0.27.7/src/stream.rs:

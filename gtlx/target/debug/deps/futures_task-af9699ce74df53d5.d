@@ -1,0 +1,11 @@
+/home/gtlx/code/gtlx-sh/gtlx/target/debug/deps/futures_task-af9699ce74df53d5.d: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/spawn.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/arc_wake.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker_ref.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/future_obj.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/noop_waker.rs
+
+/home/gtlx/code/gtlx-sh/gtlx/target/debug/deps/libfutures_task-af9699ce74df53d5.rmeta: /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/lib.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/spawn.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/arc_wake.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker_ref.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/future_obj.rs /home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/noop_waker.rs
+
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/lib.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/spawn.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/arc_wake.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/waker_ref.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/future_obj.rs:
+/home/gtlx/.cargo/registry/src/mirrors.ustc.edu.cn-38d0e5eb5da2abae/futures-task-0.3.32/src/noop_waker.rs:
