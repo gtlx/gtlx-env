@@ -506,7 +506,7 @@ verify_install() {
 
     # 9. Gradle
     if command -v gradle &> /dev/null; then
-        local gradle_version=$(gradle --version 2>&1 | head -n1)
+        local gradle_version=$(gradle --version 2>&1 | grep -i "^Gradle" | awk '{print $2}')
         echo -e "${GREEN}  ✔ Gradle${NC}: $gradle_version"
         local gradle_path=$(command -v gradle 2>/dev/null | sed 's|/bin/gradle||')
         echo -e "     安装目录: ${YELLOW}${gradle_path:-/opt/gradle}${NC}"
