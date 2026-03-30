@@ -1356,9 +1356,15 @@ install_android_dev_env() {
 
 # 安装 Gradle
 install_gradle() {
+    local current_gradle=""
     if command -v gradle &> /dev/null; then
-        success "Gradle $(gradle --version 2>&1 | head -n1) 已安装，跳过"
-        return
+        current_gradle=$(gradle --version 2>&1 | grep -i "^Gradle" | awk '{print $2}')
+        echo "当前已安装 Gradle: $current_gradle"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            return
+        fi
+        uninstall_gradle
     fi
 
     echo
@@ -1378,6 +1384,14 @@ install_gradle() {
         0) return ;;
         *) error "无效选择" ;;
     esac
+}
+
+uninstall_gradle() {
+    log "正在卸载现有 Gradle..."
+    sudo rm -f /usr/local/bin/gradle
+    sudo rm -f /usr/bin/gradle
+    sudo rm -rf /opt/gradle-* 2>/dev/null || true
+    success "Gradle 已卸载"
 }
 
 install_gradle_official() {
