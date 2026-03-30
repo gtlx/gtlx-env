@@ -116,32 +116,34 @@ check_network() {
     local accessible=0
     local mirror_accessible=0
     
-    echo -n "  ["
+    printf "  ["
     for url in "${test_urls[@]}"; do
-        if curl --silent --connect-timeout 1 --head "$url" > /dev/null 2>&1; then
-            echo -n "${GREEN}●${NC}"
+        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+            printf "${GREEN}●${NC}"
             ((accessible++)) || true
         else
-            echo -n "${RED}○${NC}"
+            printf "${RED}○${NC}"
         fi
     done
-    echo "]"
+    printf "]"
+    echo
     
     if [[ $accessible -ge 1 ]]; then
         success "网络环境正常（可访问国际网络）"
         return 0
     fi
     
-    echo -n "  镜像源 ["
+    printf "  镜像源 ["
     for url in "${mirror_urls[@]}"; do
-        if curl --silent --connect-timeout 1 --head "$url" > /dev/null 2>&1; then
-            echo -n "${GREEN}●${NC}"
+        if curl --silent --connect-timeout 3 --head "$url" > /dev/null 2>&1; then
+            printf "${GREEN}●${NC}"
             ((mirror_accessible++)) || true
         else
-            echo -n "${RED}○${NC}"
+            printf "${RED}○${NC}"
         fi
     done
-    echo "]"
+    printf "]"
+    echo
     
     if [[ $mirror_accessible -ge 1 ]]; then
         success "网络环境正常（可访问镜像源）"
