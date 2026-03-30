@@ -422,7 +422,7 @@ verify_install() {
     echo -e "${PURPLE}===================================${NC}"
 
     local installed=0
-    local total=7  # Rust, Go, Node.js, Python, NDK, cargo-apk, Java JDK
+    local total=8  # Rust, Go, Node.js, Python, NDK, cargo-apk, Java JDK, Gradle
 
     # 1. Rust
     if command -v rustup &> /dev/null; then
@@ -502,6 +502,17 @@ verify_install() {
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Java JDK${NC}: 未安装"
+    fi
+
+    # 9. Gradle
+    if command -v gradle &> /dev/null; then
+        local gradle_version=$(gradle --version 2>&1 | head -n1)
+        echo -e "${GREEN}  ✔ Gradle${NC}: $gradle_version"
+        local gradle_path=$(command -v gradle 2>/dev/null | sed 's|/bin/gradle||')
+        echo -e "     安装目录: ${YELLOW}${gradle_path:-/opt/gradle}${NC}"
+        ((installed++)) || true
+    else
+        echo -e "${RED}  ✘ Gradle${NC}: 未安装"
     fi
 
     echo -e "${PURPLE}===================================${NC}"
