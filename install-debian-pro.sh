@@ -426,15 +426,12 @@ verify_install() {
 
     # 1. Rust
     if command -v rustup &> /dev/null; then
-        local rustup_version=$(rustup --version 2>/dev/null | tail -n1 | sed 's/^info: *//')
         local rustc_version=$(rustc --version 2>&1 | head -n1)
-        echo -e "${GREEN}  ✔ Rust${NC}: $rustc_version"
-        echo -e "     安装目录: ${YELLOW}$HOME/.cargo${NC}"
+        echo -e "${GREEN}  ✔ Rust${NC}: 已安装 ($rustc_version)"
         ((installed++)) || true
     elif command -v rustc &> /dev/null; then
         local rustc_version=$(rustc --version 2>&1 | head -n1)
-        echo -e "${YELLOW}  ⚠ Rust (rustc only)${NC}: $rustc_version"
-        echo -e "     未安装 rustup，部分功能受限"
+        echo -e "${YELLOW}  ⚠ Rust${NC}: 已安装 ($rustc_version, 无rustup)"
     else
         echo -e "${RED}  ✘ Rust${NC}: 未安装"
     fi
@@ -442,9 +439,7 @@ verify_install() {
     # 3. Go
     if command -v go &> /dev/null; then
         local go_version=$(go version 2>&1 | head -n1)
-        echo -e "${GREEN}  ✔ Go${NC}: $go_version"
-        local go_path=$(command -v go 2>/dev/null | sed 's|/bin/go||')
-        echo -e "     安装目录: ${YELLOW}${go_path:-/usr/local/go}${NC}"
+        echo -e "${GREEN}  ✔ Go${NC}: 已安装 ($go_version)"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Go${NC}: 未安装"
@@ -453,8 +448,7 @@ verify_install() {
     # 4. Node.js
     if command -v node &> /dev/null; then
         local node_version=$(node --version 2>&1)
-        echo -e "${GREEN}  ✔ Node.js${NC}: $node_version"
-        echo -e "     安装目录: ${YELLOW}$HOME/.nvm/versions/node/$(node -v)${NC}"
+        echo -e "${GREEN}  ✔ Node.js${NC}: 已安装 ($node_version)"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Node.js${NC}: 未安装"
@@ -463,8 +457,7 @@ verify_install() {
     # 5. Python
     if command -v python3 &> /dev/null; then
         local python_version=$(python3 --version 2>&1)
-        echo -e "${GREEN}  ✔ Python${NC}: $python_version"
-        echo -e "     安装目录: ${YELLOW}$HOME/.pyenv/versions/$(pyenv version-name 2>/dev/null)${NC}"
+        echo -e "${GREEN}  ✔ Python${NC}: 已安装 ($python_version)"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Python${NC}: 未安装"
@@ -474,7 +467,6 @@ verify_install() {
     local ndk_path=$(get_ndk_path)
     if [[ -x "$ndk_path" ]]; then
         echo -e "${GREEN}  ✔ Android NDK${NC}: 已安装"
-        echo -e "     安装目录: ${YELLOW}$(get_ndk_dir)${NC}"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Android NDK${NC}: 未安装"
@@ -484,21 +476,18 @@ verify_install() {
     if command -v rustup &> /dev/null; then
         if command -v cargo-apk &> /dev/null; then
             echo -e "${GREEN}  ✔ cargo-apk${NC}: 已安装"
-            echo -e "     安装目录: ${YELLOW}$HOME/.cargo/bin/cargo-apk${NC}"
             ((installed++)) || true
         else
             echo -e "${RED}  ✘ cargo-apk${NC}: 未安装"
         fi
     else
-        echo -e "${YELLOW}  ⚠ cargo-apk${NC}: 未检测到 rustup，无法验证"
+        echo -e "${YELLOW}  ⚠ cargo-apk${NC}: 未检测到 rustup"
     fi
 
     # 8. Java JDK
     if command -v java &> /dev/null; then
         local java_version=$(java --version 2>&1 | head -n1)
-        echo -e "${GREEN}  ✔ Java JDK${NC}: $java_version"
-        local java_home=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
-        echo -e "     安装目录: ${YELLOW}${java_home:-未检测到}${NC}"
+        echo -e "${GREEN}  ✔ Java JDK${NC}: 已安装 ($java_version)"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Java JDK${NC}: 未安装"
@@ -507,9 +496,7 @@ verify_install() {
     # 9. Gradle
     if command -v gradle &> /dev/null; then
         local gradle_version=$(gradle --version 2>&1 | grep -i "^Gradle" | awk '{print $2}')
-        echo -e "${GREEN}  ✔ Gradle${NC}: $gradle_version"
-        local gradle_path=$(command -v gradle 2>/dev/null | sed 's|/bin/gradle||')
-        echo -e "     安装目录: ${YELLOW}${gradle_path:-/opt/gradle}${NC}"
+        echo -e "${GREEN}  ✔ Gradle${NC}: 已安装 ($gradle_version)"
         ((installed++)) || true
     else
         echo -e "${RED}  ✘ Gradle${NC}: 未安装"
@@ -524,6 +511,7 @@ verify_install() {
     echo -e "  Python (pyenv):${YELLOW}$HOME/.pyenv${NC}"
     echo -e "  Android SDK:   ${YELLOW}$HOME/android-sdk${NC}"
     echo -e "  Java JDK:      ${YELLOW}/usr/lib/jvm${NC}"
+    echo -e "  Gradle:        ${YELLOW}/opt/gradle${NC}"
     echo
     echo -e "${PURPLE}===================================${NC}"
     echo -e "${BLUE}🔧 环境变量检查${NC}"
