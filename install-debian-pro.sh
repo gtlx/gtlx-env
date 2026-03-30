@@ -1098,16 +1098,21 @@ install_rust_only() {
 install_rust_menu() {
     if command -v rustup &> /dev/null; then
         local rust_ver=$(rustc --version 2>&1)
-        success "Rust ${rust_ver} 已安装，跳过"
-        if command -v cargo-apk &> /dev/null; then
-            success "cargo-apk 已安装"
-        else
-            read -p "是否安装 cargo-apk？(y/n): " -r confirm
-            if [[ "$confirm" =~ ^[Yy]$ ]]; then
-                install_cargo_apk
+        echo "当前已安装 Rust: $rust_ver"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            if command -v cargo-apk &> /dev/null; then
+                success "cargo-apk 已安装"
+            else
+                read -p "是否安装 cargo-apk？(y/n): " -r confirm2
+                if [[ "$confirm2" =~ ^[Yy]$ ]]; then
+                    install_cargo_apk
+                fi
             fi
+            return
         fi
-        return
+        log "正在卸载现有 Rust..."
+        rustup self uninstall -y 2>/dev/null || true
     fi
 
     echo
@@ -1165,27 +1170,33 @@ install_ndk_with_java() {
     local ndk_path=$(get_ndk_path)
     
     if [[ -x "$ndk_path" ]]; then
-        success "Android NDK 已存在，跳过安装"
+        success "Android NDK 已存在: $ndk_path"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            return
+        fi
+        log "正在卸载现有 NDK..."
+        rm -rf "$ndk_path"
+    fi
+    
+    if ! command -v java &> /dev/null; then
+        log "正在安装 Java JDK (NDK 需要)..."
+        install_java
+    fi
+    
+    ensure_android_sdk
+    export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
+    export JAVA_HOME=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
+    log "正在安装 Android NDK ${NDK_VERSION}..."
+    log "JAVA_HOME: $JAVA_HOME"
+    
+    local ndk_log="/tmp/ndk_install.log"
+    "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" 2>&1 | tee "$ndk_log"
+    
+    if [[ -x "$ndk_path" ]]; then
+        success "Android NDK 安装成功"
     else
-        if ! command -v java &> /dev/null; then
-            log "正在安装 Java JDK (NDK 需要)..."
-            install_java
-        fi
-        
-        ensure_android_sdk
-        export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$PATH"
-        export JAVA_HOME=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
-        log "正在安装 Android NDK ${NDK_VERSION}..."
-        log "JAVA_HOME: $JAVA_HOME"
-        
-        local ndk_log="/tmp/ndk_install.log"
-        "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" 2>&1 | tee "$ndk_log"
-        
-        if [[ -x "$ndk_path" ]]; then
-            success "Android NDK 安装成功"
-        else
-            error "NDK 安装失败，请查看日志: $ndk_log"
-        fi
+        error "NDK 安装失败，请查看日志: $ndk_log"
     fi
     
     if command -v rustup &> /dev/null && ! rustup target list | grep -q "aarch64-linux-android"; then
@@ -1197,6 +1208,13 @@ install_ndk_with_java() {
 
 # 安装 Java JDK
 install_java() {
+    local JAVA_MAJOR_CHECK=""
+    if command -v java &> /dev/null; then
+        local java_version=$(java --version 2>&1 | head -n1)
+        echo "当前已安装 Java: $java_version"
+        JAVA_MAJOR_CHECK=$(echo "$java_version" | grep -oP '"\K[0-9]+' | head -1)
+    fi
+
     echo
     echo -e "${PURPLE}=============================${NC}"
     echo -e "${PURPLE}  Java JDK 安装选项${NC}"
@@ -1231,6 +1249,15 @@ install_java() {
             local java_home=$(java -XshowSettings:properties -version 2>&1 | grep "java.home" | awk '{print $3}')
             export JAVA_HOME="$java_home"
             export PATH="$JAVA_HOME/bin:$PATH"
+            return
+        fi
+        echo "当前版本与目标版本不同，需要重新安装"
+        read -p "是否卸载现有 Java 并重新安装？(y/n): " -r confirm
+        if [[ "$confirm" =~ ^[Yy]$ ]]; then
+            log "正在卸载现有 Java..."
+            sudo apt remove -y openjdk-* 2>/dev/null || true
+            sudo rm -rf /usr/local/java 2>/dev/null || true
+        else
             return
         fi
     fi
@@ -1510,12 +1537,19 @@ install_android_sdk_only() {
     if [[ -f "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]]; then
         success "Android SDK 已存在"
         echo "  安装目录: ${YELLOW}$ANDROID_SDK_ROOT${NC}"
-    else
-        log "正在安装 Android SDK..."
-        ensure_android_sdk
-        success "Android SDK 安装完成"
-        echo "  安装目录: ${YELLOW}$ANDROID_SDK_ROOT${NC}"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            ensure_android_build_tools
+            return
+        fi
+        log "正在卸载现有 Android SDK..."
+        rm -rf "$ANDROID_SDK_ROOT"
     fi
+    
+    log "正在安装 Android SDK..."
+    ensure_android_sdk
+    success "Android SDK 安装完成"
+    echo "  安装目录: ${YELLOW}$ANDROID_SDK_ROOT${NC}"
     
     ensure_android_build_tools
 }
@@ -1538,10 +1572,17 @@ get_latest_java_version() {
 
 # 安装 Go
 install_go() {
+    local current_go=""
     if command -v go &> /dev/null; then
-        local current_ver=$(go version 2>&1 | grep -oP 'go\K[0-9.]+')
-        success "Go ${current_ver} 已安装，跳过"
-        return
+        current_go=$(go version 2>&1 | grep -oP 'go\K[0-9.]+')
+        echo "当前已安装 Go: $current_go"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            return
+        fi
+        log "正在卸载现有 Go..."
+        sudo rm -rf /usr/local/go
+        sudo rm -f /usr/local/bin/go /usr/local/bin/gofmt
     fi
 
     echo
@@ -1588,9 +1629,14 @@ install_go() {
 
 # 安装 Node.js (使用 nvm)
 install_nodejs() {
+    local current_node=""
     if command -v node &> /dev/null; then
-        success "Node.js $(node --version) 已安装，跳过"
-        return
+        current_node=$(node --version)
+        echo "当前已安装 Node.js: $current_node"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            return
+        fi
     fi
 
     log "正在安装 Node.js (通过 nvm)..."
@@ -1611,8 +1657,11 @@ install_nodejs() {
 install_python() {
     if command -v python3 &> /dev/null; then
         local ver=$(python3 --version 2>&1)
-        success "${ver} 已安装，跳过"
-        return
+        echo "当前已安装 Python: $ver"
+        read -p "是否重新安装？(y/n): " -r confirm
+        if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+            return
+        fi
     fi
 
     echo
