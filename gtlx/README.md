@@ -30,6 +30,21 @@ sudo cp target/release/gtlx /usr/local/bin/
 
 从 [Release 页面](https://gitea.com/gtlx/gtlx-sh/releases) 下载对应平台的二进制文件。
 
+### 快速运行（不安装）
+
+```bash
+cd gtlx-sh/gtlx
+
+# 编译（如未编译）
+cargo build --release
+
+# 运行
+./target/release/gtlx --help
+
+# 或使用调试版本
+./target/debug/gtlx --help
+```
+
 ## 使用方法
 
 ### 命令行
@@ -53,6 +68,7 @@ gtlx verify
 # 安装指定工具
 gtlx install rust
 gtlx install go
+gtlx install gradle
 gtlx install nodejs
 gtlx install python
 gtlx install java
@@ -84,6 +100,7 @@ gtlx menu
 |------|----------|----------|
 | Rust | rustup | stable |
 | Go | 二进制 | 最新稳定版 |
+| Gradle | 官方二进制 | 最新稳定版 |
 | Node.js | nvm | LTS |
 | Python | pyenv | 3.13.x |
 | Java | apt (OpenJDK) | 21 |
