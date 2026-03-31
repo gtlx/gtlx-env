@@ -138,4 +138,17 @@ impl Installer for GoInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        Some(vec![
+            "1.24".to_string(),
+            "1.23".to_string(),
+            "1.22".to_string(),
+            "1.21".to_string(),
+        ])
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        false
+    }
 }

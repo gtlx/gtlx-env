@@ -152,4 +152,31 @@ impl Installer for PythonInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        let pyenv_root = Self::get_pyenv_root();
+        let pyenv_init = format!("{}/bin/pyenv", pyenv_root);
+        if std::path::Path::new(&pyenv_init).exists() {
+            let output = Command::new("bash")
+                .arg("-c")
+                .arg(format!("export PYENV_ROOT=\"{}\" && export PATH=\"$PYENV_ROOT/bin:$PATH\" && eval \"$(pyenv init -)\" && pyenv install --list", pyenv_root))
+                .output()
+                .ok()?;
+            let output_str = String::from_utf8_lossy(&output.stdout);
+            Some(
+                output_str
+                    .lines()
+                    .filter(|l| l.starts_with("  "))
+                    .filter_map(|l| l.trim().parse::<f32>().ok().map(|_| l.trim().to_string()))
+                    .take(20)
+                    .collect(),
+            )
+        } else {
+            None
+        }
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        true
+    }
 }

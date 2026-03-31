@@ -198,4 +198,19 @@ impl Installer for GradleInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        Some(vec![
+            "8.11.1".to_string(),
+            "8.10.2".to_string(),
+            "8.9".to_string(),
+            "8.8".to_string(),
+            "8.7".to_string(),
+            "8.6".to_string(),
+        ])
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        false
+    }
 }

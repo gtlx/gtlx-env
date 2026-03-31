@@ -132,4 +132,17 @@ impl Installer for JavaInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        Some(vec![
+            "21".to_string(),
+            "17".to_string(),
+            "11".to_string(),
+            "8".to_string(),
+        ])
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        false
+    }
 }

@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub mod android;
+pub mod docker;
+pub mod flutter;
 pub mod go;
 pub mod gradle;
 pub mod java;
@@ -12,6 +14,8 @@ pub mod python;
 pub mod rust;
 
 pub use android::AndroidSdkInstaller;
+pub use docker::DockerInstaller;
+pub use flutter::FlutterInstaller;
 pub use go::GoInstaller;
 pub use gradle::GradleInstaller;
 pub use java::JavaInstaller;
@@ -50,6 +54,8 @@ pub trait Installer: Send + Sync {
     fn install(&self, options: InstallOptions) -> Result<()>;
     fn uninstall(&self) -> Result<()>;
     fn verify(&self) -> Result<bool>;
+    fn list_versions(&self) -> Option<Vec<String>>;
+    fn supports_version_manager(&self) -> bool;
 }
 
 pub type BoxInstaller = Arc<dyn Installer>;
@@ -66,6 +72,8 @@ pub fn get_all_installers() -> Vec<(&'static str, BoxInstaller)> {
             "android-sdk",
             Arc::new(AndroidSdkInstaller::new()) as BoxInstaller,
         ),
+        ("docker", Arc::new(DockerInstaller::new()) as BoxInstaller),
+        ("flutter", Arc::new(FlutterInstaller::new()) as BoxInstaller),
     ]
 }
 

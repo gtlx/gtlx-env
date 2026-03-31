@@ -107,4 +107,32 @@ impl Installer for RustInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        if Command::new("rustup")
+            .arg("toolchain")
+            .arg("list")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+        {
+            let output = Command::new("rustup")
+                .arg("toolchain")
+                .arg("list")
+                .output()
+                .ok()?;
+            let output_str = String::from_utf8_lossy(&output.stdout);
+            Some(output_str.lines().map(|s| s.trim().to_string()).collect())
+        } else {
+            Some(vec![
+                "stable".to_string(),
+                "beta".to_string(),
+                "nightly".to_string(),
+            ])
+        }
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        true
+    }
 }

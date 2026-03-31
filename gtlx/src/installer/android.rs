@@ -193,4 +193,17 @@ impl Installer for AndroidSdkInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        Some(vec![
+            "34".to_string(),
+            "33".to_string(),
+            "32".to_string(),
+            "31".to_string(),
+        ])
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        false
+    }
 }

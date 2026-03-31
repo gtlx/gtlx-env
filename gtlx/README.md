@@ -6,8 +6,10 @@
 
 - **跨平台支持**: Linux (Debian/Ubuntu/Arch/Fedora/openSUSE/Alpine)、macOS、Windows
 - **包管理器抽象**: apt、dnf、yum、pacman、zypper、apk、brew、choco
-- **多语言支持**: Rust、Go、Node.js、Python、Java、Android SDK
+- **多语言支持**: Rust、Go、Node.js、Python、Java、Android SDK、Gradle
 - **交互式菜单**: 简单易用的 TUI 界面
+- **版本管理**: 支持 rustup/nvm/pyenv 版本切换
+- **换源功能**: 支持国内镜像加速
 - **插件架构**: 易于扩展新工具
 
 ## 安装
@@ -86,6 +88,12 @@ gtlx uninstall go
 
 # 查看工具安装状态
 gtlx status rust
+
+# 换源命令
+gtlx mirror list          # 查看当前镜像
+gtlx mirror china        # 切换到国内镜像
+gtlx mirror reset        # 重置为官方源
+gtlx mirror set rust <url>  # 设置指定工具的镜像
 ```
 
 ### 交互式菜单
@@ -96,15 +104,15 @@ gtlx menu
 
 ## 支持的工具
 
-| 工具 | 安装方式 | 默认版本 |
-|------|----------|----------|
-| Rust | rustup | stable |
-| Go | 二进制 | 最新稳定版 |
-| Gradle | 官方二进制 | 最新稳定版 |
-| Node.js | nvm | LTS |
-| Python | pyenv | 3.13.x |
-| Java | apt (OpenJDK) | 21 |
-| Android SDK | cmdline-tools | 最新 |
+| 工具 | 安装方式 | 默认版本 | 版本管理器 |
+|------|----------|----------|------------|
+| Rust | rustup | stable | rustup |
+| Go | 二进制 | 最新稳定版 | 无 |
+| Gradle | 官方二进制 | 最新稳定版 | 无 |
+| Node.js | nvm | LTS | nvm |
+| Python | pyenv | 3.13.x | pyenv |
+| Java | apt (OpenJDK) | 21 | update-alternatives |
+| Android SDK | cmdline-tools | 最新 | sdkmanager |
 
 ## 配置
 
@@ -137,17 +145,87 @@ install_method = "binary"
 │         安装策略层                  │  ← 各种安装方法
 ├─────────────────────────────────────┤
 │         插件系统                    │  ← 每个工具一个插件
+├─────────────────────────────────────┤
+│       版本管理器层                  │  ← 切换不同版本
+├─────────────────────────────────────┤
+│         国际化层                    │  ← 中英文支持
 └─────────────────────────────────────┘
 ```
 
 ### 核心模块
 
-- `cli/`: 命令行接口
-- `distro/`: 操作系统和发行版检测
-- `packagemanager/`: 包管理器抽象
-- `installer/`: 工具安装器插件
-- `config/`: 配置管理
-- `utils/`: 工具函数
+```
+gtlx/
+├── src/
+│   ├── main.rs              # 入口点
+│   ├── cli/                 # 命令行接口
+│   │   └── mod.rs           # 命令定义和交互菜单
+│   ├── distro/              # 操作系统和发行版检测
+│   │   └── mod.rs
+│   ├── packagemanager/      # 包管理器抽象
+│   │   └── mod.rs
+│   ├── installer/           # 工具安装器插件
+│   │   ├── mod.rs           # Installer trait 定义
+│   │   ├── rust.rs
+│   │   ├── go.rs
+│   │   ├── gradle.rs
+│   │   ├── nodejs.rs
+│   │   ├── python.rs
+│   │   ├── java.rs
+│   │   └── android.rs
+│   ├── version_manager/    # 版本管理器
+│   │   └── mod.rs           # rustup/nvm/pyenv 集成
+│   ├── config/              # 配置管理
+│   │   └── mod.rs
+│   ├── i18n/                # 国际化
+│   │   └── mod.rs           # 中英文翻译
+│   └── utils/               # 工具函数
+│       ├── error.rs
+│       ├── logging.rs
+│       └── network.rs
+├── Cargo.toml               # 项目配置
+└── README.md                # 本文档
+```
+
+### 模块说明
+
+| 模块 | 职责 |
+|------|------|
+| `cli` | 解析命令行参数，交互式菜单 |
+| `distro` | 检测 Linux 发行版 (Debian/Ubuntu/Arch 等) |
+| `packagemanager` | 抽象 apt/dnf/yum/pacman 等包管理器 |
+| `installer` | 各开发工具的安装逻辑 |
+| `version_manager` | 版本切换 (rustup/nvm/pyenv) |
+| `config` | 配置文件读写、镜像配置 |
+| `i18n` | 中文/英文语言切换 |
+| `utils` | 网络检测、日志、错误处理 |
+
+## 换源功能
+
+国内用户可使用镜像加速下载：
+
+| 工具 | 官方源 | 国内镜像 |
+|------|--------|----------|
+| Rust | crates.io | mirrors.tuna.tsinghua.edu.cn |
+| Node.js | registry.npmjs.org | registry.npmmirror.com |
+| Python | pypi.org | pypi.tuna.tsinghua.edu.cn |
+| Go | go.dev | goproxy.cn |
+| Maven | repo.maven.apache.org | maven.aliyun.com |
+
+### 使用方式
+
+```bash
+# 交互式菜单
+gtlx menu  # 选择"换源设置"
+
+# 命令行
+gtlx mirror list    # 查看当前镜像
+gtlx mirror china   # 切换到国内镜像
+gtlx mirror reset   # 重置为官方源
+gtlx mirror set rust <镜像URL>  # 设置指定工具的镜像
+```
+
+配置文件: `~/.config/gtlx/config.toml`
 
 ## 开发
 

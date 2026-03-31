@@ -123,4 +123,34 @@ impl Installer for NodeJsInstaller {
     fn verify(&self) -> Result<bool> {
         Ok(self.check_installed().is_some())
     }
+
+    fn list_versions(&self) -> Option<Vec<String>> {
+        let nvm_dir = Self::get_nvm_dir();
+        let nvm_script = format!("{}/nvm.sh", nvm_dir);
+        if std::path::Path::new(&nvm_script).exists() {
+            let output = Command::new("bash")
+                .arg("-c")
+                .arg(format!(
+                    "export NVM_DIR=\"{}\" && source {} && nvm list-remote",
+                    nvm_dir, nvm_script
+                ))
+                .output()
+                .ok()?;
+            let output_str = String::from_utf8_lossy(&output.stdout);
+            Some(
+                output_str
+                    .lines()
+                    .filter(|l| l.starts_with("v"))
+                    .take(20)
+                    .map(|s| s.trim().to_string())
+                    .collect(),
+            )
+        } else {
+            None
+        }
+    }
+
+    fn supports_version_manager(&self) -> bool {
+        true
+    }
 }
