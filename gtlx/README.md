@@ -49,6 +49,26 @@ cargo build --release
 
 ## 使用方法
 
+### 快速开始
+
+```bash
+# 克隆仓库
+git clone https://gitea.com/gtlx/gtlx-sh.git
+cd gtlx-sh
+
+# 方式一：直接运行（无需安装）
+./gtlx/target/release/gtlx --help
+
+# 方式二：安装到系统（推荐）
+sudo cp ./gtlx/target/release/gtlx /usr/local/bin/gtlx
+gtlx --help
+
+# 方式三：从源码构建（如未 release 二进制）
+cd gtlx
+cargo build --release
+./target/release/gtlx --help
+```
+
 ### 命令行
 
 ```bash
@@ -64,7 +84,7 @@ gtlx network
 # 列出所有可用工具及安装状态
 gtlx list
 
-# 验证已安装工具
+# 验证已安装工具（显示版本、路径、环境变量状态）
 gtlx verify
 
 # 安装指定工具
@@ -75,9 +95,12 @@ gtlx install nodejs
 gtlx install python
 gtlx install java
 gtlx install android-sdk
+gtlx install docker
+gtlx install flutter
 
 # 安装指定版本
 gtlx install go --version 1.24.0
+gtlx install java 21
 
 # 强制重新安装
 gtlx install rust --force
@@ -89,11 +112,19 @@ gtlx uninstall go
 # 查看工具安装状态
 gtlx status rust
 
+# 版本管理
+gtlx version list rust    # 查看已安装版本
+gtlx version switch rust  # 切换版本
+
 # 换源命令
 gtlx mirror list          # 查看当前镜像
 gtlx mirror china        # 切换到国内镜像
 gtlx mirror reset        # 重置为官方源
 gtlx mirror set rust <url>  # 设置指定工具的镜像
+
+# 语言切换
+gtlx lang en             # 切换到英文
+gtlx lang zh             # 切换到中文
 ```
 
 ### 交互式菜单
@@ -101,6 +132,41 @@ gtlx mirror set rust <url>  # 设置指定工具的镜像
 ```bash
 gtlx menu
 ```
+
+交互式菜单支持：
+- 安装/卸载工具
+- 版本选择（含返回选项）
+- 换源设置
+- 语言切换
+- 验证安装状态
+
+### 验证功能说明
+
+`gtlx verify` 命令会检查每个已安装工具并显示：
+- 版本号
+- 安装路径
+- 环境变量配置状态
+
+示例输出：
+```
+  [✓] rust: rustc 1.94.1 (Path: /home/gtlx/.rustup/toolchains/stable-x86_64-unknown-linux-gnu)
+      ✓ ENV OK
+  [✓] go: go version go1.25.5 linux/amd64 (Path: /usr/local/go)
+      ✓ ENV OK
+  [✓] nodejs: v20.19.2 (Path: $HOME/.nvm)
+      ✓ ENV OK
+  [ ] java: 未安装
+  [✓] android-sdk: Android SDK at /home/gtlx/android-sdk (Path: /home/gtlx/android-sdk)
+      ✓ ENV OK
+```
+
+### 环境要求
+
+- Linux (Debian/Ubuntu 测试通过)
+- macOS / Windows (部分功能)
+- 需要 root 权限安装工具 (`sudo`)
+- 需要网络连接下载安装包
+- 建议安装 `pkg-config` 和 `libssl-dev`（部分工具依赖）
 
 ## 支持的工具
 
@@ -113,6 +179,8 @@ gtlx menu
 | Python | pyenv | 3.13.x | pyenv |
 | Java | apt (OpenJDK) | 21 | update-alternatives |
 | Android SDK | cmdline-tools | 最新 | sdkmanager |
+| Docker | 官方脚本 | latest | 无 |
+| Flutter | git clone | stable | git |
 
 ## 配置
 
