@@ -192,6 +192,10 @@ impl Installer for FlutterInstaller {
     fn supports_version_manager(&self) -> bool {
         true
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        Some("/opt/flutter".to_string())
+    }
 }
 
 use serde::Deserialize;

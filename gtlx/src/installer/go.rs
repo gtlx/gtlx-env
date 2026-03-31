@@ -151,4 +151,8 @@ impl Installer for GoInstaller {
     fn supports_version_manager(&self) -> bool {
         false
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        Some("/usr/local/go".to_string())
+    }
 }

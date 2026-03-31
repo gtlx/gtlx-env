@@ -213,4 +213,19 @@ impl Installer for GradleInstaller {
     fn supports_version_manager(&self) -> bool {
         false
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = Command::new("which").arg("gradle").output() {
+            if output.status.success() {
+                let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+                if path.contains("/opt/gradle") || path.contains("/usr/local/gradle") {
+                    return Some(path.replace("/bin/gradle", "").to_string());
+                }
+                if path.contains("/usr/local") {
+                    return Some("/usr/local/gradle".to_string());
+                }
+            }
+        }
+        None
+    }
 }

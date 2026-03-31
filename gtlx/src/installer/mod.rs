@@ -56,6 +56,7 @@ pub trait Installer: Send + Sync {
     fn verify(&self) -> Result<bool>;
     fn list_versions(&self) -> Option<Vec<String>>;
     fn supports_version_manager(&self) -> bool;
+    fn get_install_path(&self) -> Option<String>;
 }
 
 pub type BoxInstaller = Arc<dyn Installer>;

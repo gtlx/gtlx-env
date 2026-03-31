@@ -145,4 +145,20 @@ impl Installer for JavaInstaller {
     fn supports_version_manager(&self) -> bool {
         false
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = Command::new("update-alternatives")
+            .arg("--query")
+            .arg("java")
+            .output()
+        {
+            let output_str = String::from_utf8_lossy(&output.stdout);
+            for line in output_str.lines() {
+                if line.starts_with("Value:") {
+                    return Some(line.replace("Value:", "").trim().to_string());
+                }
+            }
+        }
+        None
+    }
 }

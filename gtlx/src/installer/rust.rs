@@ -135,4 +135,12 @@ impl Installer for RustInstaller {
     fn supports_version_manager(&self) -> bool {
         true
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = Command::new("rustc").arg("--print").arg("sysroot").output() {
+            Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
+        } else {
+            Some("$HOME/.cargo".to_string())
+        }
+    }
 }

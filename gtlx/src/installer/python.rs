@@ -179,4 +179,8 @@ impl Installer for PythonInstaller {
     fn supports_version_manager(&self) -> bool {
         true
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        Some("$HOME/.pyenv".to_string())
+    }
 }

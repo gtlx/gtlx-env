@@ -206,4 +206,18 @@ impl Installer for AndroidSdkInstaller {
     fn supports_version_manager(&self) -> bool {
         false
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = std::env::var("ANDROID_HOME") {
+            if !output.is_empty() {
+                return Some(output);
+            }
+        }
+        if let Ok(output) = std::env::var("ANDROID_SDK_ROOT") {
+            if !output.is_empty() {
+                return Some(output);
+            }
+        }
+        Some("$HOME/Android/Sdk".to_string())
+    }
 }

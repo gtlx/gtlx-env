@@ -153,4 +153,14 @@ impl Installer for NodeJsInstaller {
     fn supports_version_manager(&self) -> bool {
         true
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = Command::new("sh").arg("-c").arg("echo $NVM_DIR").output() {
+            let nvm_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            if !nvm_dir.is_empty() {
+                return Some(nvm_dir);
+            }
+        }
+        Some("$HOME/.nvm".to_string())
+    }
 }

@@ -145,7 +145,17 @@ pub fn run() {
             println!("{}...\n", t("verifying"));
             for (name, installer) in get_all_installers() {
                 if let Some(version) = installer.check_installed() {
-                    println!("  [✓] {}: {}", name, version);
+                    let path = installer
+                        .get_install_path()
+                        .unwrap_or_else(|| "Unknown".to_string());
+                    println!("  [✓] {}: {} (Path: {})", name, version, path);
+                    let env_ok = check_env_configured(name);
+                    let env_status = if env_ok {
+                        "✓ ENV OK"
+                    } else {
+                        "⚠ ENV missing"
+                    };
+                    println!("      {}", env_status);
                 } else {
                     println!("  [ ] {}: {}", name, t("not_installed"));
                 }
@@ -389,6 +399,13 @@ fn install_tool_menu() {
                 };
                 version_items.extend(vers.iter().take(10).cloned());
 
+                let back_label = if is_chinese() {
+                    "← 返回"
+                } else {
+                    "← Back"
+                };
+                version_items.push(back_label.to_string());
+
                 let vsel = Select::new()
                     .with_prompt(t("select_version"))
                     .items(&version_items)
@@ -398,6 +415,8 @@ fn install_tool_menu() {
 
                 if vsel == 0 {
                     None
+                } else if vsel == version_items.len() - 1 {
+                    return;
                 } else {
                     Some(version_items[vsel].clone())
                 }
@@ -807,10 +826,89 @@ fn uninstall_version_menu(
 fn verify_installations() {
     for (name, installer) in get_all_installers() {
         if let Some(version) = installer.check_installed() {
-            println!("✓ {}: {}", name, version);
+            let path = installer
+                .get_install_path()
+                .unwrap_or_else(|| "Unknown".to_string());
+            println!("✓ {}: {} (Path: {})", name, version, path);
+
+            let env_ok = check_env_configured(name);
+            let env_status = if env_ok {
+                "✓ ENV OK"
+            } else {
+                "⚠ ENV missing"
+            };
+            println!("  {}", env_status);
         } else {
             println!("✗ {}: {}", name, t("not_installed"));
         }
+    }
+}
+
+fn check_env_configured(tool: &str) -> bool {
+    match tool {
+        "rust" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v rustc && command -v cargo")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "go" => {
+            std::process::Command::new("sh")
+                .arg("-c")
+                .arg("echo $GOPATH")
+                .output()
+                .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+                .unwrap_or(false)
+                || std::process::Command::new("sh")
+                    .arg("-c")
+                    .arg("which go")
+                    .output()
+                    .map(|o| o.status.success())
+                    .unwrap_or(false)
+        }
+        "nodejs" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v node")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "python" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v python3")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "java" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v java")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "gradle" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v gradle")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "docker" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v docker")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "flutter" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("command -v flutter")
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false),
+        "android-sdk" => std::process::Command::new("sh")
+            .arg("-c")
+            .arg("echo $ANDROID_HOME")
+            .output()
+            .map(|o| !String::from_utf8_lossy(&o.stdout).trim().is_empty())
+            .unwrap_or(false),
+        _ => false,
     }
 }
 

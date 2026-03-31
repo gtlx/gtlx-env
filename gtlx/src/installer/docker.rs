@@ -132,4 +132,13 @@ impl Installer for DockerInstaller {
     fn supports_version_manager(&self) -> bool {
         false
     }
+
+    fn get_install_path(&self) -> Option<String> {
+        if let Ok(output) = Command::new("which").arg("docker").output() {
+            if output.status.success() {
+                return Some(String::from_utf8_lossy(&output.stdout).trim().to_string());
+            }
+        }
+        None
+    }
 }
