@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 pub mod android;
 pub mod go;
+pub mod gradle;
 pub mod java;
 pub mod nodejs;
 pub mod python;
@@ -12,6 +13,7 @@ pub mod rust;
 
 pub use android::AndroidSdkInstaller;
 pub use go::GoInstaller;
+pub use gradle::GradleInstaller;
 pub use java::JavaInstaller;
 pub use nodejs::NodeJsInstaller;
 pub use python::PythonInstaller;
@@ -56,6 +58,7 @@ pub fn get_all_installers() -> Vec<(&'static str, BoxInstaller)> {
     vec![
         ("rust", Arc::new(RustInstaller::new()) as BoxInstaller),
         ("go", Arc::new(GoInstaller::new()) as BoxInstaller),
+        ("gradle", Arc::new(GradleInstaller::new()) as BoxInstaller),
         ("nodejs", Arc::new(NodeJsInstaller::new()) as BoxInstaller),
         ("python", Arc::new(PythonInstaller::new()) as BoxInstaller),
         ("java", Arc::new(JavaInstaller::new()) as BoxInstaller),

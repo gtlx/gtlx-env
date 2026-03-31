@@ -198,6 +198,7 @@ fn interactive_menu() {
     let items: Vec<&str> = vec![
         "Install Rust",
         "Install Go",
+        "Install Gradle",
         "Install Node.js",
         "Install Python",
         "Install Java",
@@ -225,22 +226,26 @@ fn interactive_menu() {
             installer.install(InstallOptions::default()).ok();
         }
         2 => {
-            let installer = get_installer("nodejs").unwrap();
+            let installer = get_installer("gradle").unwrap();
             installer.install(InstallOptions::default()).ok();
         }
         3 => {
-            let installer = get_installer("python").unwrap();
+            let installer = get_installer("nodejs").unwrap();
             installer.install(InstallOptions::default()).ok();
         }
         4 => {
-            let installer = get_installer("java").unwrap();
+            let installer = get_installer("python").unwrap();
             installer.install(InstallOptions::default()).ok();
         }
         5 => {
-            let installer = get_installer("android-sdk").unwrap();
+            let installer = get_installer("java").unwrap();
             installer.install(InstallOptions::default()).ok();
         }
         6 => {
+            let installer = get_installer("android-sdk").unwrap();
+            installer.install(InstallOptions::default()).ok();
+        }
+        7 => {
             for (name, installer) in get_all_installers() {
                 if let Some(version) = installer.check_installed() {
                     println!("✓ {}: {}", name, version);
@@ -249,16 +254,16 @@ fn interactive_menu() {
                 }
             }
         }
-        7 => match check_network(5) {
+        8 => match check_network(5) {
             Ok(true) => println!("Network is available"),
             _ => println!("Network is not available"),
         },
-        8 => {
+        9 => {
             if let Ok(info) = Distro::detect() {
                 println!("Distribution: {} ({})", info.name, info.family);
             }
         }
-        9 => {
+        10 => {
             println!("Goodbye!");
         }
         _ => {}
