@@ -62,20 +62,35 @@ impl AndroidSdkInstaller {
             .copy_to(&mut file)
             .map_err(|e| crate::utils::error::DevEnvError::DownloadFailed(e.to_string()))?;
 
-        std::fs::create_dir_all(&tools_dir).ok();
+        std::fs::create_dir_all(&tools_dir)
+            .map_err(|e| crate::utils::error::DevEnvError::IoError(e))?;
 
         let extract_cmd = format!(
-            "unzip -q {} -d {} && mv {}/cmdline-tools {}/cmdline-tools-temp && mv {}/cmdline-tools-temp {}/latest",
-            download_path, tools_dir, tools_dir, tools_dir, tools_dir, tools_dir
+            "unzip -q {} -d {}/temp && mkdir -p {}/latest && mv {}/temp/cmdline-tools/* {}/latest/",
+            download_path, tools_dir, tools_dir, tools_dir, tools_dir
         );
 
-        Command::new("bash")
+        let output = Command::new("bash")
             .arg("-c")
             .arg(&extract_cmd)
             .output()
             .map_err(|e| crate::utils::error::DevEnvError::InstallFailed(e.to_string()))?;
 
+        if !output.status.success() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            return Err(crate::utils::error::DevEnvError::InstallFailed(
+                format!("Failed to extract command-line tools: {}", stderr)
+            ));
+        }
+
         std::fs::remove_file(&download_path).ok();
+        std::fs::remove_dir_all(format!("{}/temp", tools_dir)).ok();
+
+        if !std::path::Path::new(&format!("{}/latest/bin/sdkmanager", tools_dir)).exists() {
+            return Err(crate::utils::error::DevEnvError::InstallFailed(
+                "sdkmanager not found after extraction".to_string(),
+            ));
+        }
 
         Ok(tools_dir)
     }
@@ -100,11 +115,17 @@ impl AndroidSdkInstaller {
 
         let sdkmanager = format!("{}/latest/bin/sdkmanager", tools_dir);
 
+        if !std::path::Path::new(&sdkmanager).exists() {
+            return Err(crate::utils::error::DevEnvError::InstallFailed(
+                format!("sdkmanager not found at {}", sdkmanager)
+            ));
+        }
+
         println!("Accepting licenses...");
-        Command::new("yes")
-            .arg("|")
-            .arg(&sdkmanager)
-            .arg("--licenses")
+        let license_cmd = format!("yes | {}", sdkmanager);
+        Command::new("bash")
+            .arg("-c")
+            .arg(&license_cmd)
             .output()
             .ok();
 
@@ -123,7 +144,9 @@ impl AndroidSdkInstaller {
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            log::warn!("SDK component installation warnings: {}", stderr);
+            return Err(crate::utils::error::DevEnvError::InstallFailed(
+                format!("SDK component installation failed: {}", stderr)
+            ));
         }
 
         if let Some(home) = dirs::home_dir() {
