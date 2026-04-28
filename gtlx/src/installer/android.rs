@@ -10,7 +10,7 @@ impl AndroidSdkInstaller {
         Self
     }
 
-    fn get_sdk_root() -> String {
+    pub fn get_sdk_root() -> String {
         env::var("ANDROID_SDK_ROOT")
             .ok()
             .or_else(|| env::var("ANDROID_HOME").ok())

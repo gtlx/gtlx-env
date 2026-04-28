@@ -134,7 +134,8 @@ gtlx menu
 ```
 
 交互式菜单支持：
-- 安装/卸载工具
+- 安装/卸载工具（含 Android SDK/NDK 子菜单）
+- 基础软件安装 (unzip, curl, git 等)
 - 版本选择（含返回选项）
 - 换源设置
 - 语言切换
@@ -179,8 +180,10 @@ gtlx menu
 | Python | pyenv + pacman/apt/dnf/yum/zypper/apk | 3.13.x | pyenv |
 | Java | pacman/apt/dnf/yum/zypper/apk (OpenJDK) | 21 | update-alternatives |
 | Android SDK | cmdline-tools | 最新 | sdkmanager |
+| Android NDK | 官方压缩包 | r25b | 无 |
 | Docker | 官方脚本 (卸载: pacman/apt/dnf/yum/zypper/apk) | latest | 无 |
 | Flutter | git clone | stable | git |
+| Essentials | pacman/apt/dnf/yum/zypper/apk | - | 无 |
 
 ## 配置
 

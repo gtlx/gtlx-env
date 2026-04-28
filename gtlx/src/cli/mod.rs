@@ -44,7 +44,7 @@ pub enum Commands {
         #[arg(
             short,
             long,
-            help = "Tool name (rust, go, nodejs, python, java, android-sdk, gradle)"
+            help = "Tool name (rust, go, nodejs, python, java, android, android-ndk, gradle, essentials)"
         )]
         tool: String,
         #[arg(short, long, help = "Specific version to install")]
@@ -171,7 +171,7 @@ pub fn run() {
                 Some(i) => i,
                 None => {
                     eprintln!("{}: {}", t("unknown_tool"), tool);
-                    eprintln!("Available: rust, go, nodejs, python, java, android-sdk, gradle");
+                    eprintln!("Available: rust, go, nodejs, python, java, android, android-ndk, gradle, essentials");
                     std::process::exit(1);
                 }
             };
@@ -328,6 +328,96 @@ fn interactive_menu() {
     }
 }
 
+fn android_submenu() {
+    loop {
+        let android_tools = if is_chinese() {
+            vec![
+                "安装 android-sdk (SDK)",
+                "安装 android-ndk (NDK)",
+                "安装 android-sdk + NDK (全部)",
+                "← 返回",
+            ]
+        } else {
+            vec![
+                "Install android-sdk (SDK)",
+                "Install android-ndk (NDK)",
+                "Install android-sdk + NDK (All)",
+                "← Back",
+            ]
+        };
+
+        let selection = Select::new()
+            .with_prompt(if is_chinese() { "Android 开发环境" } else { "Android Development Environment" })
+            .items(&android_tools)
+            .default(0)
+            .interact()
+            .unwrap();
+
+        if selection == android_tools.len() - 1 {
+            break;
+        }
+
+        match selection {
+            0 => {
+                let installer = get_installer("android").unwrap();
+                let options = InstallOptions {
+                    version: None,
+                    force: false,
+                    additional_args: std::collections::HashMap::new(),
+                };
+                println!("{} android-sdk...", t("installing"));
+                match installer.install(options) {
+                    Ok(()) => println!("{} android-sdk {}", t("success"), t("installed")),
+                    Err(e) => eprintln!("{}: {}", t("failed"), e),
+                }
+            }
+            1 => {
+                let installer = get_installer("android-ndk").unwrap();
+                let options = InstallOptions {
+                    version: None,
+                    force: false,
+                    additional_args: std::collections::HashMap::new(),
+                };
+                println!("{} android-ndk...", t("installing"));
+                match installer.install(options) {
+                    Ok(()) => println!("{} android-ndk {}", t("success"), t("installed")),
+                    Err(e) => eprintln!("{}: {}", t("failed"), e),
+                }
+            }
+            2 => {
+                let sdk_installer = get_installer("android").unwrap();
+                let ndk_installer = get_installer("android-ndk").unwrap();
+                
+                println!("{} android-sdk...", t("installing"));
+                let sdk_options = InstallOptions {
+                    version: None,
+                    force: false,
+                    additional_args: std::collections::HashMap::new(),
+                };
+                match sdk_installer.install(sdk_options) {
+                    Ok(()) => println!("{} android-sdk {}", t("success"), t("installed")),
+                    Err(e) => {
+                        eprintln!("{} android-sdk: {}", t("failed"), e);
+                        continue;
+                    }
+                }
+                
+                println!("{} android-ndk...", t("installing"));
+                let ndk_options = InstallOptions {
+                    version: None,
+                    force: false,
+                    additional_args: std::collections::HashMap::new(),
+                };
+                match ndk_installer.install(ndk_options) {
+                    Ok(()) => println!("{} android-ndk {}", t("success"), t("installed")),
+                    Err(e) => eprintln!("{} android-ndk: {}", t("failed"), e),
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 fn install_tool_menu() {
     loop {
         let tools = get_all_installers();
@@ -360,6 +450,11 @@ fn install_tool_menu() {
         }
 
         let (name, installer) = tools[selection].clone();
+
+        if name == "android" {
+            android_submenu();
+            continue;
+        }
 
         if let Some(current_version) = installer.check_installed() {
             let prompt = if is_chinese() {

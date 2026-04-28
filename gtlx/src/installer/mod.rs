@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 pub mod android;
+pub mod android_ndk;
 pub mod docker;
+pub mod essentials;
 pub mod flutter;
 pub mod go;
 pub mod gradle;
@@ -14,7 +16,9 @@ pub mod python;
 pub mod rust;
 
 pub use android::AndroidSdkInstaller;
+pub use android_ndk::AndroidNdkInstaller;
 pub use docker::DockerInstaller;
+pub use essentials::EssentialsInstaller;
 pub use flutter::FlutterInstaller;
 pub use go::GoInstaller;
 pub use gradle::GradleInstaller;
@@ -69,12 +73,11 @@ pub fn get_all_installers() -> Vec<(&'static str, BoxInstaller)> {
         ("nodejs", Arc::new(NodeJsInstaller::new()) as BoxInstaller),
         ("python", Arc::new(PythonInstaller::new()) as BoxInstaller),
         ("java", Arc::new(JavaInstaller::new()) as BoxInstaller),
-        (
-            "android-sdk",
-            Arc::new(AndroidSdkInstaller::new()) as BoxInstaller,
-        ),
+        ("android", Arc::new(AndroidSdkInstaller::new()) as BoxInstaller),
+        ("android-ndk", Arc::new(AndroidNdkInstaller::new()) as BoxInstaller),
         ("docker", Arc::new(DockerInstaller::new()) as BoxInstaller),
         ("flutter", Arc::new(FlutterInstaller::new()) as BoxInstaller),
+        ("essentials", Arc::new(EssentialsInstaller::new()) as BoxInstaller),
     ]
 }
 
