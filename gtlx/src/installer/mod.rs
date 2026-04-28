@@ -74,8 +74,7 @@ pub fn get_all_installers() -> Vec<(&'static str, BoxInstaller)> {
         ("python", Arc::new(PythonInstaller::new()) as BoxInstaller),
         ("java", Arc::new(JavaInstaller::new()) as BoxInstaller),
         ("android", Arc::new(AndroidSdkInstaller::new()) as BoxInstaller),
-        // android-ndk is shown in android submenu
-        //("android-ndk", Arc::new(AndroidNdkInstaller::new()) as BoxInstaller),
+        ("android-ndk", Arc::new(AndroidNdkInstaller::new()) as BoxInstaller),
         ("docker", Arc::new(DockerInstaller::new()) as BoxInstaller),
         ("flutter", Arc::new(FlutterInstaller::new()) as BoxInstaller),
         ("essentials", Arc::new(EssentialsInstaller::new()) as BoxInstaller),
