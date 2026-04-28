@@ -1,7 +1,7 @@
 use crate::config::{apply_china_mirrors, reset_mirrors, Config};
 use crate::distro::Distro;
 use crate::i18n::{is_chinese, set_language, t, Language};
-use crate::installer::{get_all_installers, get_installer, InstallOptions};
+use crate::installer::{get_all_installers, get_installer, BoxInstaller, Installer, InstallOptions};
 use crate::utils::{check_network, init_logger};
 use crate::version_manager::get_version_managers;
 use clap::{Parser, Subcommand};
@@ -357,9 +357,9 @@ fn android_submenu() {
             break;
         }
 
-        match selection {
+         match selection {
             0 => {
-                let installer = get_installer("android").unwrap();
+                let installer = crate::installer::android::AndroidSdkInstaller::new();
                 let options = InstallOptions {
                     version: None,
                     force: false,
@@ -372,7 +372,7 @@ fn android_submenu() {
                 }
             }
             1 => {
-                let installer = get_installer("android-ndk").unwrap();
+                let installer = crate::installer::android_ndk::AndroidNdkInstaller::new();
                 let options = InstallOptions {
                     version: None,
                     force: false,
@@ -385,8 +385,8 @@ fn android_submenu() {
                 }
             }
             2 => {
-                let sdk_installer = get_installer("android").unwrap();
-                let ndk_installer = get_installer("android-ndk").unwrap();
+                let sdk_installer = crate::installer::android::AndroidSdkInstaller::new();
+                let ndk_installer = crate::installer::android_ndk::AndroidNdkInstaller::new();
                 
                 println!("{} android-sdk...", t("installing"));
                 let sdk_options = InstallOptions {
