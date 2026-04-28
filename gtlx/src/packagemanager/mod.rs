@@ -34,76 +34,36 @@ impl PackageManager {
     pub fn detect() -> Result<Self> {
         #[cfg(target_os = "linux")]
         {
-            if Command::new("which")
-                .arg("apt")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("apt").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Apt);
             }
-            if Command::new("which")
-                .arg("dnf")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("dnf").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Dnf);
             }
-            if Command::new("which")
-                .arg("yum")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("yum").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Yum);
             }
-            if Command::new("which")
-                .arg("pacman")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("pacman").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Pacman);
             }
-            if Command::new("which")
-                .arg("zypper")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("zypper").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Zypper);
             }
-            if Command::new("which")
-                .arg("apk")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("apk").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Apk);
             }
         }
 
         #[cfg(target_os = "macos")]
         {
-            if Command::new("which")
-                .arg("brew")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("brew").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Brew);
             }
         }
 
         #[cfg(target_os = "windows")]
         {
-            if Command::new("where")
-                .arg("choco")
-                .output()
-                .map(|o| o.status.success())
-                .unwrap_or(false)
-            {
+            if Command::new("choco").arg("--version").output().is_ok() {
                 return Ok(PackageManager::Choco);
             }
         }
@@ -261,16 +221,15 @@ impl PackageManager {
 
     fn run(&self, cmd: &[&str], desc: &str) -> Result<()> {
         log::info!("Running: {:?}", cmd);
-        let output = Command::new(cmd[0])
+        let status = Command::new(cmd[0])
             .args(&cmd[1..])
-            .output()
+            .status()
             .map_err(|e| DevEnvError::PackageManagerError(e.to_string()))?;
 
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
+        if !status.success() {
             return Err(DevEnvError::PackageManagerError(format!(
-                "{} failed: {}",
-                desc, stderr
+                "{} failed with exit code: {}",
+                desc, status
             )));
         }
         Ok(())

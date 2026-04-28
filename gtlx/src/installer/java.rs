@@ -1,4 +1,5 @@
 use crate::installer::{InstallOptions, Installer};
+use crate::packagemanager::PackageManager;
 use crate::utils::error::Result;
 use std::process::Command;
 
@@ -40,13 +41,12 @@ impl Installer for JavaInstaller {
     }
 
     fn check_installed(&self) -> Option<String> {
-        if Command::new("java")
-            .arg("--version")
+        let output = Command::new("java")
+            .arg("-version")
             .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false)
-        {
-            let output = Command::new("java").arg("--version").output().ok()?;
+            .ok()?;
+
+        if output.status.success() {
             Some(
                 String::from_utf8_lossy(&output.stderr)
                     .lines()
@@ -70,25 +70,37 @@ impl Installer for JavaInstaller {
 
         #[cfg(target_os = "linux")]
         {
-            println!("Installing OpenJDK {} via apt...", version);
+            let pm = PackageManager::detect()?;
+            let (pkg, java_home) = match pm {
+                PackageManager::Apt => (
+                    format!("openjdk-{}-jdk", version),
+                    format!("/usr/lib/jvm/java-{}-openjdk-amd64", version),
+                ),
+                PackageManager::Pacman => (
+                    format!("jdk{}-openjdk", version),
+                    format!("/usr/lib/jvm/java-{}-openjdk", version),
+                ),
+                PackageManager::Dnf | PackageManager::Yum => (
+                    format!("java-{}-openjdk-devel", version),
+                    format!("/usr/lib/jvm/java-{}-openjdk", version),
+                ),
+                PackageManager::Zypper => (
+                    format!("java-{}-openjdk-devel", version),
+                    format!("/usr/lib64/jvm/java-{}-openjdk", version),
+                ),
+                PackageManager::Apk => (
+                    format!("openjdk{}", version),
+                    format!("/usr/lib/jvm/java-{}-openjdk", version),
+                ),
+                _ => {
+                    return Err(crate::utils::error::DevEnvError::InstallFailed(
+                        "Unsupported package manager".to_string(),
+                    ))
+                }
+            };
 
-            Command::new("sudo").arg("apt").arg("update").output().ok();
-
-            let output = Command::new("sudo")
-                .arg("apt")
-                .arg("install")
-                .arg("-y")
-                .arg(format!("openjdk-{}-jdk", version))
-                .output()
-                .map_err(|e| crate::utils::error::DevEnvError::InstallFailed(e.to_string()))?;
-
-            if !output.status.success() {
-                return Err(crate::utils::error::DevEnvError::InstallFailed(
-                    "Java installation failed".to_string(),
-                ));
-            }
-
-            let java_home = format!("/usr/lib/jvm/java-{}-openjdk-amd64", version);
+            println!("Installing OpenJDK {} via {:?}...", version, pm);
+            pm.install(&[&pkg])?;
 
             if let Some(home) = dirs::home_dir() {
                 let bashrc = home.join(".bashrc");
@@ -117,13 +129,20 @@ impl Installer for JavaInstaller {
 
         #[cfg(target_os = "linux")]
         {
-            Command::new("sudo")
-                .arg("apt")
-                .arg("remove")
-                .arg("-y")
-                .arg("openjdk-*")
-                .output()
-                .ok();
+            let pm = PackageManager::detect()?;
+            let pkg_pattern = match pm {
+                PackageManager::Apt => "openjdk-*",
+                PackageManager::Pacman => "jdk*-openjdk",
+                PackageManager::Dnf | PackageManager::Yum => "java-*-openjdk*",
+                PackageManager::Zypper => "java-*-openjdk*",
+                PackageManager::Apk => "openjdk*",
+                _ => {
+                    return Err(crate::utils::error::DevEnvError::InstallFailed(
+                        "Unsupported package manager".to_string(),
+                    ))
+                }
+            };
+            pm.uninstall(pkg_pattern)?;
         }
 
         Ok(())

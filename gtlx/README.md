@@ -162,7 +162,7 @@ gtlx menu
 
 ### 环境要求
 
-- Linux (Debian/Ubuntu 测试通过)
+- Linux (Debian/Ubuntu/Arch/Fedora/openSUSE/Alpine 测试通过)
 - macOS / Windows (部分功能)
 - 需要 root 权限安装工具 (`sudo`)
 - 需要网络连接下载安装包
@@ -177,7 +177,7 @@ gtlx menu
 | Gradle | 官方二进制 | 最新稳定版 | 无 |
 | Node.js | nvm | LTS | nvm |
 | Python | pyenv | 3.13.x | pyenv |
-| Java | apt (OpenJDK) | 21 | update-alternatives |
+| Java | pacman/apt/dnf/yum/zypper/apk (OpenJDK) | 21 | update-alternatives |
 | Android SDK | cmdline-tools | 最新 | sdkmanager |
 | Docker | 官方脚本 | latest | 无 |
 | Flutter | git clone | stable | git |
