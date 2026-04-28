@@ -44,7 +44,7 @@ pub enum Commands {
         #[arg(
             short,
             long,
-            help = "Tool name (rust, go, nodejs, python, java, android, android-ndk, gradle, essentials)"
+            help = "Tool name (rust, go, nodejs, python, java, android, gradle, essentials)"
         )]
         tool: String,
         #[arg(short, long, help = "Specific version to install")]
@@ -920,6 +920,11 @@ fn uninstall_version_menu(
 
 fn verify_installations() {
     for (name, installer) in get_all_installers() {
+        // Skip android-ndk as it's shown in android submenu
+        if name == "android-ndk" {
+            continue;
+        }
+        
         if let Some(version) = installer.check_installed() {
             let path = installer
                 .get_install_path()

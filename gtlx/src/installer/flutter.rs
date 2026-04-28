@@ -93,7 +93,7 @@ impl Installer for FlutterInstaller {
 
         if Path::new(&install_dir).exists() {
             println!("Flutter directory exists, updating...");
-            let output = Command::new("sh")
+            let _output = Command::new("sh")
                 .arg("-c")
                 .arg(&format!(
                     "cd {} && git pull && flutter precache",

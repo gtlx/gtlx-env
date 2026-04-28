@@ -47,7 +47,7 @@ impl AndroidSdkInstaller {
 
         println!("Downloading Android command-line tools...");
 
-        let version = "11076708";
+        let _version = "11076708";
         let filename = "commandlinetools-linux-11076708_latest.zip";
         let url = format!("https://dl.google.com/android/repository/{}", filename);
         let download_path = format!("/tmp/{}", filename);

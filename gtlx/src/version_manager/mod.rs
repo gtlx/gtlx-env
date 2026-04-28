@@ -501,7 +501,7 @@ impl VersionManager for GoVersionManager {
         None
     }
 
-    fn install(&self, version: &str) -> Result<(), String> {
+    fn install(&self, _version: &str) -> Result<(), String> {
         Err("Use 'gtlx install go' to install Go versions".to_string())
     }
 
