@@ -420,16 +420,35 @@ fn android_submenu() {
 
 fn install_tool_menu() {
     loop {
-        let tools = get_all_installers();
-        let tool_names: Vec<&str> = tools.iter().map(|(name, _)| *name).collect();
+        let mut tools = get_all_installers();
+
+        // Sort: essentials first, then android, then others
+        tools.sort_by(|(a, _), (b, _)| {
+            match (*a, *b) {
+                ("essentials", _) => std::cmp::Ordering::Less,
+                (_, "essentials") => std::cmp::Ordering::Greater,
+                ("android", _) => std::cmp::Ordering::Less,
+                (_, "android") => std::cmp::Ordering::Greater,
+                _ => std::cmp::Ordering::Equal,
+            }
+        });
 
         let mut items: Vec<String> = if is_chinese() {
-            tool_names.iter().map(|n| format!("安装 {}", n)).collect()
+            tools.iter().map(|(name, _)| {
+                if *name == "essentials" {
+                    "安装 Essentials（基础开发工具）".to_string()
+                } else {
+                    format!("安装 {}", name)
+                }
+            }).collect()
         } else {
-            tool_names
-                .iter()
-                .map(|n| format!("Install {}", n))
-                .collect()
+            tools.iter().map(|(name, _)| {
+                if *name == "essentials" {
+                    "Install Essentials (base development tools)".to_string()
+                } else {
+                    format!("Install {}", name)
+                }
+            }).collect()
         };
         let back_label = if is_chinese() {
             "← 返回"
@@ -920,11 +939,6 @@ fn uninstall_version_menu(
 
 fn verify_installations() {
     for (name, installer) in get_all_installers() {
-        // Skip android-ndk as it's shown in android submenu
-        if name == "android-ndk" {
-            continue;
-        }
-        
         if let Some(version) = installer.check_installed() {
             let path = installer
                 .get_install_path()
