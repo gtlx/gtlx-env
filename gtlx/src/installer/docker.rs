@@ -97,11 +97,20 @@ impl Installer for DockerInstaller {
     fn uninstall(&self) -> Result<()> {
         println!("Uninstalling Docker...");
 
-        let output = Command::new("sh")
-            .arg("-c")
-            .arg("sudo apt-get purge -y docker-ce docker-ce-cli containerd.io || true")
-            .output()
-            .map_err(|e| DevEnvError::UninstallFailed(e.to_string()))?;
+        let pm = crate::packagemanager::PackageManager::detect()?;
+        let pkg = match pm {
+            crate::packagemanager::PackageManager::Apt => "docker-ce docker-ce-cli containerd.io",
+            crate::packagemanager::PackageManager::Pacman => "docker",
+            crate::packagemanager::PackageManager::Dnf | crate::packagemanager::PackageManager::Yum => "docker-ce docker-ce-cli containerd.io",
+            crate::packagemanager::PackageManager::Zypper => "docker",
+            crate::packagemanager::PackageManager::Apk => "docker",
+            _ => {
+                return Err(DevEnvError::UninstallFailed(
+                    "Unsupported package manager".to_string(),
+                ))
+            }
+        };
+        pm.uninstall(pkg)?;
 
         Command::new("sudo")
             .arg("rm")

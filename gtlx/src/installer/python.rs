@@ -19,40 +19,45 @@ impl PythonInstaller {
     fn install_dependencies() -> Result<()> {
         println!("Installing Python dependencies...");
 
-        let deps = vec![
-            "make",
-            "build-essential",
-            "libssl-dev",
-            "zlib1g-dev",
-            "libbz2-dev",
-            "libreadline-dev",
-            "libsqlite3-dev",
-            "libffi-dev",
-            "liblzma-dev",
-            "libncurses5-dev",
-            "libgdbm-dev",
-            "libnss3-dev",
-            "libreadline-dev",
-        ];
-
         #[cfg(target_os = "linux")]
         {
-            let distro = crate::distro::Distro::detect()
-                .map(|d| d.distro)
-                .unwrap_or(crate::distro::Distro::Unknown);
+            let pm = crate::packagemanager::PackageManager::detect()?;
 
-            match distro {
-                crate::distro::Distro::Debian | crate::distro::Distro::Ubuntu => {
-                    Command::new("sudo").arg("apt").arg("update").output().ok();
-
-                    let mut cmd = vec!["sudo", "apt", "install", "-y"];
-                    cmd.extend(deps);
-                    Command::new(cmd[0]).args(&cmd[1..]).output().map_err(|e| {
-                        crate::utils::error::DevEnvError::InstallFailed(e.to_string())
-                    })?;
+            let deps = match pm {
+                crate::packagemanager::PackageManager::Apt => vec![
+                    "make", "build-essential", "libssl-dev", "zlib1g-dev",
+                    "libbz2-dev", "libreadline-dev", "libsqlite3-dev",
+                    "libffi-dev", "liblzma-dev", "libncurses5-dev",
+                    "libgdbm-dev", "libnss3-dev",
+                ],
+                crate::packagemanager::PackageManager::Pacman => vec![
+                    "make", "gcc", "openssl", "zlib", "bzip2", "readline",
+                    "sqlite", "libffi", "xz", "ncurses", "gdbm", "nss",
+                ],
+                crate::packagemanager::PackageManager::Dnf | crate::packagemanager::PackageManager::Yum => vec![
+                    "make", "gcc", "openssl-devel", "zlib-devel", "bzip2-devel",
+                    "readline-devel", "sqlite-devel", "libffi-devel", "xz-devel",
+                    "ncurses-devel", "gdbm-devel", "nss-devel",
+                ],
+                crate::packagemanager::PackageManager::Zypper => vec![
+                    "make", "gcc", "libopenssl-devel", "zlib-devel", "libbz2-devel",
+                    "readline-devel", "sqlite3-devel", "libffi-devel", "xz-devel",
+                    "ncurses-devel", "gdbm-devel", "libnss-devel",
+                ],
+                crate::packagemanager::PackageManager::Apk => vec![
+                    "make", "gcc", "openssl-dev", "zlib-dev", "bzip2-dev",
+                    "readline-dev", "sqlite-dev", "libffi-dev", "xz-dev",
+                    "ncurses-dev", "gdbm-dev", "nss-dev",
+                ],
+                _ => {
+                    return Err(crate::utils::error::DevEnvError::InstallFailed(
+                        "Unsupported package manager for Python dependencies".to_string(),
+                    ))
                 }
-                _ => {}
-            }
+            };
+
+            let deps_str: Vec<&str> = deps.iter().map(|s| *s).collect();
+            pm.install(&deps_str)?;
         }
 
         Ok(())
