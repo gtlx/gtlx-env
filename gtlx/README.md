@@ -176,10 +176,10 @@ gtlx menu
 | Go | 二进制 | 最新稳定版 | 无 |
 | Gradle | 官方二进制 | 最新稳定版 | 无 |
 | Node.js | nvm | LTS | nvm |
-| Python | pyenv | 3.13.x | pyenv |
+| Python | pyenv + pacman/apt/dnf/yum/zypper/apk | 3.13.x | pyenv |
 | Java | pacman/apt/dnf/yum/zypper/apk (OpenJDK) | 21 | update-alternatives |
 | Android SDK | cmdline-tools | 最新 | sdkmanager |
-| Docker | 官方脚本 | latest | 无 |
+| Docker | 官方脚本 (卸载: pacman/apt/dnf/yum/zypper/apk) | latest | 无 |
 | Flutter | git clone | stable | git |
 
 ## 配置
