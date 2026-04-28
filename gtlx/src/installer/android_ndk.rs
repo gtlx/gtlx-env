@@ -73,14 +73,15 @@ impl Installer for AndroidNdkInstaller {
             .map_err(|e| crate::utils::error::DevEnvError::DownloadFailed(e.to_string()))?;
 
         println!("Extracting to {}...", ndk_root);
-        
+
         // Use separate variables to avoid {} in paths
         let temp_dir = format!("{}/temp", ndk_root);
         let version_dir = format!("{}/{}", ndk_root, version);
-        
+
+        // Clean up any existing temp dir and version dir
         let extract_cmd = format!(
-            "unzip -q {} -d {} && mkdir -p {} && mv {}/* {}",
-            download_path, temp_dir, version_dir, temp_dir, version_dir
+            "rm -rf {} {} && unzip -q {} -d {} && mv {}/android-ndk-r25b {}",
+            temp_dir, version_dir, download_path, temp_dir, temp_dir, version_dir
         );
         
         let output = Command::new("bash")
